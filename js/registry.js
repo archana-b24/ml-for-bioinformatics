@@ -72,6 +72,43 @@ export const TABS = [
       ]},
     ],
   },
+  {
+    id: 'diagnostics', label: '4 · Statistics & ctDNA', dir: 'diagnostics',
+    intro: 'Probability, statistical inference and diagnostic-product development, built around one synthetic methylation-based ctDNA study. Each lesson moves from a hand calculation to a simulation, then asks what the result means for assay development and validation.',
+    sections: [
+      { name: 'Probability foundations', items: [
+        ['probability-bayes', 'Conditional probability and Bayes', 'Why a positive result is not the same as disease: prevalence, sensitivity, specificity, PPV and natural frequencies'],
+        ['distributions-sampling', 'Distributions and sampling', 'Bernoulli, binomial, geometric, Poisson, negative binomial and beta-binomial through ctDNA examples'],
+        ['expectation-estimation', 'Expectation, variance and estimation', 'Expected value, variance, covariance, likelihood, MLE, bias, consistency and mean-squared error'],
+        ['confidence-intervals', 'Confidence intervals', 'Repeated-sample coverage, standard errors and intervals for proportions near zero and one'],
+      ]},
+      { name: 'Inference and study design', items: [
+        ['testing-power', 'Hypothesis testing and power', 'Null distributions, p-values, Type I and II errors, effect size, sample size and power'],
+        ['resampling', 'Bootstrap and permutation tests', 'What is resampled, what is exchangeable and how dependence changes the procedure'],
+        ['regression-inference', 'Regression and model assumptions', 'Linear, logistic and probit models; fitting objectives, coefficients, residuals and inference'],
+        ['confounding-design', 'Confounding, causality and study design', 'Confounders, mediators, colliders, interactions, Simpson’s paradox and missingness'],
+        ['hierarchical-repeated', 'Hierarchical and repeated-measures models', 'Patients, visits, sites, lots and operators: dependence, variance components and shrinkage'],
+      ]},
+      { name: 'Diagnostic algorithms', items: [
+        ['diagnostic-performance', 'Diagnostic performance', 'Confusion matrices, ROC and PR curves, prevalence, uncertainty and subgroup performance'],
+        ['calibration-thresholds', 'Calibration and thresholds', 'Calibration intercept and slope, Brier score, costs and locking a clinical cutoff'],
+        ['validation-leakage', 'Validation without leakage', 'Patient-grouped and site-held-out splits, nested CV, model locking and external validation'],
+        ['agreement-truth', 'Agreement and imperfect truth', 'PPA, NPA, method comparison, discordance and validation without a perfect reference'],
+        ['lob-lod-loq', 'LoB, LoD and LoQ', 'Blank limits, dilution series, hit-rate curves, probit regression and replicate allocation'],
+        ['precision-reproducibility', 'Precision and reproducibility', 'Repeatability and variance across days, lots, operators, instruments and sites'],
+      ]},
+      { name: 'ctDNA and methylation', items: [
+        ['rare-molecule-detection', 'Rare-molecule detection', 'Genome equivalents, Poisson sampling, unique molecules, depth and multiplex patient calls'],
+        ['ngs-errors-umis', 'NGS errors, UMIs and variant calling', 'End-to-end somatic calling, background errors, CHIP, FFPE artifacts and error suppression'],
+        ['methylation-models', 'Methylation assay models', 'Bisulfite and enrichment assays, count models, coverage, regions and cell-mixture confounding'],
+        ['longitudinal-mrd', 'Longitudinal MRD and survival', 'Serial testing, lead time, censoring, landmark analyses and sample- versus patient-level metrics'],
+      ]},
+      { name: 'Interview laboratory', items: [
+        ['python-simulation', 'Python and simulation screen', 'ECDF, random sampling, bootstrap, metric functions, tests, complexity and reproducibility'],
+        ['product-cases', 'Product-development cases', 'Threshold changes, validation failures, site shifts, acceptance criteria and evidence-based decisions'],
+      ]},
+    ],
+  },
 ];
 
 /** Retired pages (pre-2026-11 rewrite): id + title per dir, served from js/archive/<dir>/<id>.js at #/archive/<dir>/<id>. */

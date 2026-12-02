@@ -134,6 +134,15 @@ h3 { font-size: 16px; margin: 20px 0 6px; }
 .btn:hover { border-color: var(--accent); }
 .btn.primary { background: var(--accent); color: #fff; border-color: transparent; }
 .btn:disabled { opacity: 0.5; cursor: default; }
+.interview-toggle { white-space: nowrap; }
+.interview-panel { border: 2px solid var(--accent); background: var(--surface); border-radius: var(--radius); padding: 16px 18px; margin: 0 0 22px; }
+.interview-head,.interview-tags,.interview-score { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:8px 0; }
+.interview-head { color:var(--ink-2); font-size:13px; }
+.interview-panel h2 { margin:10px 0 4px; }
+.interview-prompt,.interview-reveals { max-width:840px; }
+.interview-panel textarea { width:100%; max-width:840px; box-sizing:border-box; resize:vertical; border:1px solid var(--border); border-radius:8px; background:var(--page); color:var(--ink); padding:10px; font:inherit; }
+.interview-score label { color:var(--ink-2); font-size:14px; }
+.interview-score select { margin-left:4px; background:var(--surface); color:var(--ink); border:1px solid var(--border); border-radius:5px; padding:4px; }
 
 /* readouts */
 .stats { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }

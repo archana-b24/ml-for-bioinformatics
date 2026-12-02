@@ -1,9 +1,13 @@
 // Hash router: #/<tab>/<topic>. Topic modules are lazy-imported so the first load stays small.
 import { TABS, ARCHIVE, allItems } from './registry.js';
 import { el, stopAll } from './lib/ui.js';
+import { interviewEnabled, setInterviewEnabled, mountInterview } from './interview.js';
 
 const $ = (s) => document.querySelector(s);
 const tabsEl = $('#tabs'), navEl = $('#nav'), main = $('#main'), search = $('#search');
+const interviewBtn = $('#interviewBtn');
+function paintInterviewButton(){const on=interviewEnabled();interviewBtn.setAttribute('aria-pressed',String(on));interviewBtn.classList.toggle('primary',on)}
+interviewBtn.onclick=()=>{setInterviewEnabled(!interviewEnabled());paintInterviewButton();route()};paintInterviewButton();
 
 // theme toggle (per-viewer convenience only)
 const THEME_KEY = 'mlatlas-theme';
@@ -55,7 +59,7 @@ function drawNav(tab, topicId) {
 function home(tab) {
   main.innerHTML = '';
   main.append(el('div', { class: 'kicker' }, tab.label));
-  main.append(el('h1', {}, { concepts: 'Machine learning, visually', omics: 'ML along an omics study', frontier: 'Frontier methods, rebuilt small' }[tab.id]));
+  main.append(el('h1', {}, { concepts: 'Machine learning, visually', omics: 'ML along an omics study', frontier: 'Frontier methods, rebuilt small', diagnostics: 'Statistics for ctDNA diagnostics' }[tab.id]));
   main.append(el('p', { class: 'lede' }, tab.intro));
   tab.sections.forEach((s) => {
     main.append(el('h2', {}, s.name));
@@ -96,6 +100,7 @@ async function route() {
       main.append(el('div', { class: 'callout bad' }, 'This page hit an error while rendering: ' + e.message));
     }
   }
+  if (tab.id === 'diagnostics' && item) mountInterview(main, item);
   const prev = items[idx - 1], next = items[idx + 1];
   main.append(el('nav', { class: 'pager' },
     prev ? el('a', { href: `#/${tab.id}/${prev.id}` }, '← ' + prev.title) : el('span'),
