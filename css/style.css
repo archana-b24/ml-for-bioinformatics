@@ -251,3 +251,45 @@ pre.code { margin: 0; padding: 12px 14px; font-family: var(--mono); font-size: 1
 .fig-row.four > * { flex: 1 1 180px; max-width: calc(25% - 12px); }
 .fig-row.four > .fig-caption { flex: 1 1 100%; max-width: 100%; margin: 4px 0 0; }
 @media (max-width: 700px) { .fig-row.four > * { max-width: calc(50% - 8px); } }
+
+/* ---------- Listen & Learn (js/listen/) ---------- */
+.lesson-nav .ll-open { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; color: var(--ink); }
+.lesson-nav .ll-open span { color: inherit; margin: 0; }
+.lesson-nav .ll-open svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.lesson-nav .ll-open[aria-expanded="true"] { border-color: var(--accent); }
+.lesson-nav .ll-open.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.lesson-nav button[aria-current="step"] { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); font-weight: 600; }
+.ll-bar { position: fixed; z-index: 12; bottom: 0; left: 290px; right: 0; background: var(--surface); border-top: 1px solid var(--border); box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08); padding: 8px 20px; font-size: 14px; }
+.ll-bar[hidden], .ll-settings[hidden], .ll-msg[hidden] { display: none; }
+.ll-row, .ll-settings { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; max-width: 1100px; }
+.ll-transport { display: flex; align-items: center; gap: 4px; }
+.ll-btn { width: 34px; height: 34px; display: inline-grid; place-items: center; padding: 0; border-radius: 50%; border: 1px solid var(--border); background: var(--surface-2); color: var(--ink); cursor: pointer; }
+.ll-btn:hover:not(:disabled) { border-color: var(--accent); }
+.ll-btn:disabled { opacity: 0.4; cursor: default; }
+.ll-btn:focus-visible, .ll-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ll-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ll-btn svg .fill { fill: currentColor; stroke: none; }
+.ll-btn.ll-play { width: 42px; height: 42px; background: var(--accent); border-color: var(--accent); color: #fff; }
+.ll-status { flex: 1 1 200px; min-width: 0; }
+.ll-now { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); font-weight: 600; font-size: 13.5px; }
+.ll-prog { height: 4px; border-radius: 2px; background: var(--surface-2); margin-top: 5px; overflow: hidden; }
+.ll-prog i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.3s; }
+.ll-bar select { font: inherit; font-size: 13.5px; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); max-width: 260px; }
+.ll-settings { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); color: var(--ink-2); }
+.ll-field, .ll-check { display: inline-flex; align-items: center; gap: 6px; }
+.ll-check input { accent-color: var(--accent); }
+.ll-msg { margin-top: 6px; font-size: 13px; color: var(--ink-2); max-width: 1100px; }
+body.ll-has-bar main { padding-bottom: 150px; }
+.chapter.ll-chapter { box-shadow: -14px 0 0 -11px var(--accent); }
+.ll-current { background: var(--accent-soft); border-radius: 4px; box-shadow: 0 0 0 4px var(--accent-soft); transition: background 0.2s; }
+tr.ll-current { box-shadow: none; }
+@media (max-width: 860px) {
+  .ll-bar { left: 0; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); }
+  .ll-row { flex-wrap: wrap; gap: 6px 8px; }
+  .ll-status { order: 5; flex-basis: 100%; }
+  .ll-bar .ll-mode { flex: 1 1 0; min-width: 0; }
+  .ll-btn { width: 32px; height: 32px; }
+  .ll-btn.ll-play { width: 38px; height: 38px; }
+  .chapter.ll-chapter { box-shadow: -10px 0 0 -7px var(--accent); }
+}
+@media (prefers-reduced-motion: reduce) { .ll-prog i, .ll-current { transition: none; } }
