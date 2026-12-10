@@ -3,16 +3,20 @@
 // so no lesson file contains any narration code. The player adds a "Listen" button to the lesson's chapter strip
 // (js/lib/lesson.js lessonNav) and a bar fixed to the bottom of the window.
 //
-// Playback model: a lesson is a list of chapters (modes.js); a chapter is a list of segments (a paragraph, a table
-// row, a heading …) and each segment is split into short utterances (speech.js chunk). Position = (chapter, chunk),
-// so pause / resume / voice and speed changes restart at the current sentence, on every browser.
+// Playback model: a lesson is one flat list of items. Each item belongs to a chapter and a highlighted element:
+//   Read aloud / scripts without audio → sentence-sized utterances for the browser voice (speech.js Speaker),
+//                                        with a pause before each new chapter;
+//   recorded scripts                   → paragraphs with start / end times in one MP3 (speech.js AudioTrack),
+//                                        whose chapter pauses are part of the recording.
+// Position = item index; chapters are index ranges, so previous / next chapter is a jump to a range start.
 import { el } from '../lib/ui.js';
 import { ARC } from '../lib/lesson.js';
-import { supported, loadVoices, pickVoice, Speaker, chunk } from './speech.js';
+import { supported, loadVoices, pickVoice, Speaker, AudioTrack, chunk } from './speech.js';
 import { MODES, chaptersFor, scriptedModes } from './modes.js';
 
 const KEY = 'mlatlas-listen';
 const RATES = [0.75, 1, 1.25, 1.5, 1.75, 2];
+const CHAPTER_GAP_MS = 3000; // pause between chapters (the recorded audio has the same pause built in)
 const DEFAULTS = { open: false, mode: 'read', voice: '', rate: 1, autoChapters: true, autoLesson: false, follow: true };
 
 function loadPrefs() {
@@ -48,28 +52,51 @@ class Player {
   constructor(main, ctx) {
     this.main = main; this.ctx = ctx;
     this.nav = main.querySelector('.lesson-nav');
-    this.available = ['read', ...scriptedModes(ctx.dir, ctx.id)];
-    this.mode = this.available.includes(prefs.mode) ? prefs.mode : 'read';
+    this.available = ['read'];
+    this.mode = 'read';
     this.status = 'idle'; // idle | playing | paused
-    this.chapters = []; this.chaptersMode = null;
-    this.ch = 0; this.chunks = []; this.pos = 0;
+    this.chapters = []; this.items = []; this.chStart = []; this.pos = 0; this.audioSrc = null; this.builtMode = null;
     this.voices = []; this.voice = null;
-    this.speaker = supported() ? new Speaker({
+    const handlers = {
       onChunk: (i) => this.onChunk(i),
-      onDone: () => this.onChapterEnd(),
+      proceed: (i) => prefs.autoChapters || this.items[i].ch === this.items[i - 1].ch,
+      onHalt: (i) => this.onHalt(i),
+      onDone: () => this.onDone(),
+      onTime: (t) => this.onTime(t),
       onError: (m) => {
         this.status = 'idle';
-        this.message(this.voices.length ? m : 'No text-to-speech voices are available in this browser. Install a system voice (on Linux: speech-dispatcher with espeak-ng), or use Chrome, Edge or Safari.');
+        this.message(this.audioSrc || this.voices.length ? m : 'No text-to-speech voices are available in this browser. Install a system voice (on Linux: speech-dispatcher with espeak-ng), or use Chrome, Edge or Safari.');
         this.render();
       },
-    }) : null;
+    };
+    this.speaker = supported() ? new Speaker(handlers) : null;
+    this.track = new AudioTrack(handlers);
     this.build();
     if (this.speaker) this.initVoices();
-    if (prefs.open || autoplayNext) this.open(false);
-    if (autoplayNext && this.speaker) this.startChapter(0);
-    else if (this.speaker) this.ensureChapters().then(() => this.render()); // chapter count for the status line
-    autoplayNext = false;
+    const autoplay = autoplayNext; autoplayNext = false;
+    if (prefs.open || autoplay) this.open(false);
+    // which scripted modes this lesson has (narration/index.json), then restore the saved mode
+    this.ready = scriptedModes(ctx.dir, ctx.id).then((modes) => {
+      if (this !== active) return false;
+      this.available = ['read', ...modes];
+      [...this.modeSel.options].forEach((o) => {
+        const ok = this.available.includes(o.value);
+        o.disabled = !ok;
+        o.textContent = MODES.find(([m]) => m === o.value)[1] + (ok ? '' : ' (not yet available)');
+      });
+      this.mode = this.available.includes(prefs.mode) ? prefs.mode : 'read';
+      this.modeSel.value = this.mode;
+      return this.prepare();
+    }).then(() => {
+      if (this !== active) return;
+      this.render();
+      if (autoplay) this.play();
+    });
   }
+
+  get canPlay() { return !!(this.speaker || this.audioSrc); }
+  get engine() { return this.audioSrc ? this.track : this.speaker; }
+  get ch() { return this.items.length ? this.items[Math.min(this.pos, this.items.length - 1)].ch : 0; }
 
   // ---------------------------------------------------------------- DOM
   build() {
@@ -95,21 +122,25 @@ class Player {
     const status = el('div', { class: 'll-status' }, this.now, el('div', { class: 'll-prog', 'aria-hidden': 'true' }, this.progress));
 
     this.modeSel = el('select', { class: 'll-mode', 'aria-label': 'Narration mode' },
-      MODES.map(([m, label]) => el('option', { value: m, disabled: !this.available.includes(m), selected: m === this.mode },
-        this.available.includes(m) ? label : `${label} (not yet available)`)));
+      MODES.map(([m, label]) => el('option', { value: m, disabled: m !== 'read', selected: m === 'read' }, label)));
     this.modeSel.onchange = () => this.setMode(this.modeSel.value);
 
     this.voiceSel = el('select', { 'aria-label': 'Voice' }, el('option', { value: '' }, 'Loading voices…'));
     this.voiceSel.onchange = () => { prefs.voice = this.voiceSel.value; savePrefs(); this.voice = pickVoice(this.voices, prefs.voice); this.restartSentence(); };
+    this.voiceNote = el('span', { class: 'll-note', hidden: true }, 'Recorded narration (natural voice)');
     this.rateSel = el('select', { 'aria-label': 'Speed' }, RATES.map((r) => el('option', { value: r, selected: r === +prefs.rate }, r + '×')));
-    this.rateSel.onchange = () => { prefs.rate = +this.rateSel.value; savePrefs(); this.restartSentence(); };
+    this.rateSel.onchange = () => {
+      prefs.rate = +this.rateSel.value; savePrefs();
+      if (this.audioSrc) this.track.setRate(prefs.rate); else this.restartSentence();
+    };
     const check = (key, label) => {
       const c = el('input', { type: 'checkbox', checked: !!prefs[key] });
       c.onchange = () => { prefs[key] = c.checked; savePrefs(); };
       return el('label', { class: 'll-check' }, c, label);
     };
+    this.voiceField = el('label', { class: 'll-field' }, 'Voice', this.voiceSel);
     this.settings = el('div', { class: 'll-settings', id: 'll-settings', hidden: true },
-      el('label', { class: 'll-field' }, 'Voice', this.voiceSel),
+      this.voiceField, this.voiceNote,
       el('label', { class: 'll-field' }, 'Speed', this.rateSel),
       check('autoChapters', 'Continue through chapters'),
       check('autoLesson', 'Continue to the next lesson'),
@@ -122,11 +153,6 @@ class Player {
         status, this.modeSel, this.gearBtn, closeBtn),
       this.settings, this.msg);
     document.body.append(this.bar);
-
-    if (!this.speaker) {
-      [this.playBtn, this.prevBtn, this.nextBtn, this.stopBtn, this.modeSel, this.gearBtn].forEach((b) => { b.disabled = true; });
-      this.message('Listening needs the Web Speech API, which this browser does not provide. Current versions of Chrome, Edge, Safari and Firefox support it.');
-    }
     this.render();
   }
 
@@ -142,7 +168,7 @@ class Player {
       this.voices.forEach((v) => this.voiceSel.append(el('option', { value: v.voiceURI, selected: v === this.voice }, `${v.name} (${v.lang})${v.localService ? '' : ' · online'}`)));
     };
     await loadVoices();
-    if (this !== active && active) return;
+    if (active && this !== active) return;
     fill();
     this.onVoices = fill;
     speechSynthesis.addEventListener('voiceschanged', fill);
@@ -173,138 +199,180 @@ class Player {
     const label = playing ? 'Pause' : this.status === 'paused' ? 'Resume' : 'Play';
     this.playBtn.setAttribute('aria-label', label); this.playBtn.title = label;
     this.openBtn.classList.toggle('on', playing);
-    const n = this.chapters.length;
-    if (this.speaker) {
-      this.prevBtn.disabled = !n || this.ch <= 0;
-      this.nextBtn.disabled = !n || this.ch >= n - 1;
-      this.stopBtn.disabled = this.status === 'idle';
-    }
-    const c = this.chapters[this.ch];
-    const modeLabel = MODES.find(([m]) => m === this.mode)[1];
-    this.now.textContent = c ? `${modeLabel} · ${this.ch + 1}/${n} ${c.label}` : `${modeLabel} · ${this.ctx.title || 'this lesson'}`;
-    this.progress.style.width = this.chunks.length ? `${Math.round((100 * (this.status === 'idle' ? 0 : this.pos + 1)) / this.chunks.length)}%` : '0%';
+    const n = this.chapters.length, ch = this.ch;
+    this.playBtn.disabled = !this.canPlay;
+    this.prevBtn.disabled = !this.canPlay || !n || ch <= 0;
+    this.nextBtn.disabled = !this.canPlay || !n || ch >= n - 1;
+    this.stopBtn.disabled = this.status === 'idle';
+    this.gearBtn.disabled = !this.canPlay;
+    this.modeSel.disabled = !this.canPlay && this.available.length < 2;
+    this.voiceField.hidden = !!this.audioSrc; this.voiceNote.hidden = !this.audioSrc;
+    const c = this.chapters[ch];
+    const modeLabel = MODES.find(([m]) => m === this.mode)[1] + (this.audioSrc ? ' (recorded)' : '');
+    this.now.textContent = c ? `${modeLabel} · ${ch + 1}/${n} ${c.label}` : `${modeLabel} · ${this.ctx.title || 'this lesson'}`;
+    if (!this.audioSrc || this.status === 'idle') this.setProgress(this.status === 'idle' ? 0 : this.itemFraction());
+    if (!this.canPlay) this.message('Listening needs the Web Speech API, which this browser does not provide. Current versions of Chrome, Edge, Safari and Firefox support it.');
+  }
+
+  itemFraction() {
+    const a = this.chStart[this.ch] || 0, b = this.chStart[this.ch + 1] ?? this.items.length;
+    return b > a ? (this.pos - a + 1) / (b - a) : 0;
+  }
+
+  setProgress(f) { this.progress.style.width = `${Math.round(100 * Math.max(0, Math.min(1, f)))}%`; }
+
+  // ---------------------------------------------------------------- building the item list
+  /** (Re)build chapters and the flat item list for the current mode. Returns false if there is nothing to play. */
+  async prepare() {
+    const chs = await chaptersFor(this.mode, this.main, this.ctx.dir, this.ctx.id);
+    if (this !== active) return false;
+    this.chapters = chs; this.audioSrc = chs.audio || null; this.builtMode = this.mode;
+    this.items = []; this.chStart = [];
+    chs.forEach((c, ci) => {
+      this.chStart[ci] = this.items.length;
+      c.segments().forEach((s) => {
+        if (this.audioSrc) { this.items.push({ ch: ci, el: s.el, text: s.text, t0: s.t0, t1: s.t1 }); return; }
+        chunk(s.text).forEach((text) => this.items.push({ ch: ci, el: s.el, text, gapBefore: 0 }));
+      });
+      if (ci > 0 && this.items[this.chStart[ci]]) this.items[this.chStart[ci]].gapBefore = CHAPTER_GAP_MS;
+    });
+    this.pos = Math.min(this.pos, Math.max(0, this.items.length - 1));
+    if (!this.items.length) this.message('No narration was found for this lesson.');
+    return this.items.length > 0;
   }
 
   // ---------------------------------------------------------------- playback
-  async ensureChapters() {
-    if (this.chaptersMode === this.mode && this.chapters.length) return true;
-    this.chapters = await chaptersFor(this.mode, this.main, this.ctx.dir, this.ctx.id);
-    this.chaptersMode = this.mode;
-    if (this !== active) return false;
-    if (!this.chapters.length) { this.message('No narration was found for this lesson.'); this.render(); return false; }
-    return true;
-  }
-
-  /** Build the utterance list for chapter i and highlight it, without speaking. */
-  async cue(i) {
-    if (!(await this.ensureChapters())) return false;
-    this.ch = Math.max(0, Math.min(i, this.chapters.length - 1));
-    const segs = this.chapters[this.ch].segments();
-    this.segEls = segs.map((s) => s.el);
-    this.chunks = segs.flatMap((s, k) => chunk(s.text).map((text) => ({ text, seg: k })));
-    this.pos = 0;
-    this.highlightChapter();
-    return true;
-  }
-
-  async startChapter(i) {
-    if (!(await this.cue(i))) return;
-    if (!this.chunks.length) { this.onChapterEnd(); return; }
-    this.speakFrom(0);
-  }
-
-  speakFrom(pos) {
-    if (!this.speaker) return;
+  playFrom(pos) {
+    if (!this.canPlay || !this.items.length) return;
     this.message('');
     this.status = 'playing';
     this.pos = pos;
-    this.speaker.play(this.chunks.map((c) => c.text), pos, { voice: this.voice, rate: +prefs.rate });
+    if (this.audioSrc) { this.track.play(this.items, pos, { rate: +prefs.rate }, this.audioSrc); this.mediaSession(); }
+    else this.speaker.play(this.items, pos, { voice: this.voice, rate: +prefs.rate });
     this.render();
   }
 
-  play() {
-    if (!this.speaker) return;
-    if (this.status === 'paused' && this.chunks.length) this.speakFrom(this.pos);
-    else this.startChapter(this.status === 'idle' ? 0 : this.ch);
+  async play() {
+    if (!this.canPlay) return;
+    if (this.status === 'paused') { this.playFrom(this.pos); return; }
+    // a fresh start re-reads the page, so captions changed by the interactive figures are read as shown
+    if (this.mode === 'read' || this.builtMode !== this.mode || !this.items.length) { if (!(await this.prepare())) { this.render(); return; } }
+    this.playFrom(0);
   }
 
   pause() {
     if (this.status !== 'playing') return;
-    this.speaker.stop();
+    this.engine.stop();
     this.status = 'paused';
     this.render();
   }
 
   stop() {
     if (this.speaker) this.speaker.stop();
+    this.track.stop();
     this.status = 'idle'; this.pos = 0;
     this.clearHighlight();
     this.render();
   }
 
   async skip(d) {
+    if (!this.items.length && !(await this.prepare())) return;
     const target = this.ch + d;
-    if (target < 0 || (this.chapters.length && target >= this.chapters.length)) return;
-    if (this.status === 'playing') { this.startChapter(target); return; }
+    if (target < 0 || target >= this.chapters.length) return;
+    const pos = this.chStart[target];
+    if (this.status === 'playing') { this.playFrom(pos); return; }
     // paused or idle: move the cue point and wait for play
-    this.speaker.stop();
-    if (await this.cue(target)) { this.status = 'paused'; this.scrollTo(this.chapters[this.ch].el, true); }
+    if (this.engine) this.engine.stop();
+    this.pos = pos; this.status = 'paused';
+    this.highlight(pos, true);
     this.render();
   }
 
-  restartSentence() { if (this.status === 'playing') this.speakFrom(this.pos); }
+  restartSentence() { if (this.status === 'playing' && !this.audioSrc) this.playFrom(this.pos); }
 
   async setMode(m) {
     if (!this.available.includes(m)) return;
-    const key = this.chapters[this.ch]?.key;
+    const key = this.chapters[this.ch] && this.chapters[this.ch].key;
     const was = this.status;
-    this.speaker.stop();
+    if (this.engine) this.engine.stop();
     this.mode = m; prefs.mode = m; savePrefs();
-    this.chapters = []; this.chunks = []; this.pos = 0;
     this.clearHighlight();
-    const ok = await this.ensureChapters();
-    if (was === 'idle' || !ok) { this.status = 'idle'; this.render(); return; }
-    const i = Math.max(0, this.chapters.findIndex((c) => c.key === key));
-    if (was === 'playing') this.startChapter(i);
-    else { await this.cue(i); this.status = 'paused'; this.render(); }
+    this.pos = 0;
+    const ok = await this.prepare();
+    if (!ok || was === 'idle') { this.status = 'idle'; this.render(); return; }
+    const ci = Math.max(0, this.chapters.findIndex((c) => c.key === key));
+    if (was === 'playing') this.playFrom(this.chStart[ci]);
+    else { this.pos = this.chStart[ci]; this.status = 'paused'; this.highlight(this.pos, true); this.render(); }
   }
 
   onChunk(i) {
     this.pos = i;
-    const segEl = this.segEls[this.chunks[i].seg];
-    if (segEl !== this.curSeg) {
-      if (this.curSeg) this.curSeg.classList.remove('ll-current');
-      this.curSeg = segEl;
-      if (segEl && segEl !== this.chapters[this.ch].el) { segEl.classList.add('ll-current'); this.scrollTo(segEl); }
-    }
+    this.highlight(i);
     this.render();
   }
 
-  onChapterEnd() {
+  onTime(t) {
+    if (!this.audioSrc) return;
+    const a = this.items[this.chStart[this.ch]], z = this.items[(this.chStart[this.ch + 1] ?? this.items.length) - 1];
+    if (a && z) this.setProgress((t - a.t0) / Math.max(0.1, z.t1 - a.t0));
+  }
+
+  onHalt(i) {
+    this.pos = i; this.status = 'paused';
+    this.highlight(i, true);
+    this.message('End of the chapter. Press play to continue, or turn on "Continue through chapters" in the settings.');
+    this.render();
+  }
+
+  onDone() {
     if (this !== active) return;
-    const last = this.ch >= this.chapters.length - 1;
-    if (!last && prefs.autoChapters) { this.startChapter(this.ch + 1); return; }
-    if (last && prefs.autoLesson && this.ctx.next) { autoplayNext = true; location.hash = this.ctx.next; return; }
+    if (prefs.autoLesson && this.ctx.next) { autoplayNext = true; location.hash = this.ctx.next; return; }
     this.stop();
-    this.message(last ? 'End of the lesson.' : 'End of the chapter. Press play to continue, or turn on "Continue through chapters" in the settings.');
-    if (!last) { this.cue(this.ch + 1).then((ok) => { if (ok) { this.status = 'paused'; this.render(); } }); }
+    this.message('End of the lesson.');
+  }
+
+  mediaSession() {
+    if (!('mediaSession' in navigator)) return;
+    try {
+      const ms = navigator.mediaSession;
+      if (window.MediaMetadata) ms.metadata = new MediaMetadata({ title: this.ctx.title || 'Lesson', artist: 'ML Visual Atlas', album: MODES.find(([m]) => m === this.mode)[1] });
+      ms.setActionHandler('play', () => this.play());
+      ms.setActionHandler('pause', () => this.pause());
+      ms.setActionHandler('stop', () => this.stop());
+      ms.setActionHandler('previoustrack', () => this.skip(-1));
+      ms.setActionHandler('nexttrack', () => this.skip(1));
+    } catch (e) { /* older browsers: some actions unsupported */ }
   }
 
   // ---------------------------------------------------------------- highlighting
-  highlightChapter() {
-    this.clearHighlight();
-    const c = this.chapters[this.ch];
-    c.el.classList.add('ll-chapter');
+  highlight(i, top = false) {
+    const it = this.items[i];
+    if (!it) return;
+    if (it.ch !== this.hlCh) this.highlightChapter(it.ch);
+    if (it.el !== this.curSeg) {
+      if (this.curSeg) this.curSeg.classList.remove('ll-current');
+      this.curSeg = it.el;
+      const chEl = this.chapters[it.ch].el;
+      if (it.el && it.el !== chEl) { it.el.classList.add('ll-current'); this.scrollTo(it.el); } else this.scrollTo(chEl, true);
+    } else if (top) this.scrollTo(this.chapters[it.ch].el, true);
+  }
+
+  highlightChapter(ci) {
+    this.main.querySelectorAll('.ll-chapter').forEach((n) => n.classList.remove('ll-chapter'));
+    this.nav.querySelectorAll('[aria-current="step"]').forEach((n) => n.removeAttribute('aria-current'));
+    this.hlCh = ci;
+    const c = this.chapters[ci];
+    if (!c) return;
+    if (c.el !== this.main) c.el.classList.add('ll-chapter');
     const idx = ARC.findIndex(([k]) => k === c.key);
     const btn = idx >= 0 ? this.nav.querySelectorAll('button:not(.ll-open)')[idx] : null;
     if (btn) { btn.setAttribute('aria-current', 'step'); btn.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
-    if (this.mode !== 'read') this.scrollTo(c.el, true);
   }
 
   clearHighlight() {
     this.main.querySelectorAll('.ll-chapter, .ll-current').forEach((n) => n.classList.remove('ll-chapter', 'll-current'));
     this.nav.querySelectorAll('[aria-current="step"]').forEach((n) => n.removeAttribute('aria-current'));
-    this.curSeg = null;
+    this.curSeg = null; this.hlCh = null;
   }
 
   scrollTo(node, top = false) {
@@ -313,13 +381,16 @@ class Player {
     const barH = this.bar.hidden ? 0 : this.bar.offsetHeight;
     const visTop = 120, visBottom = window.innerHeight - barH - 16;
     if (!top && r.top >= visTop && r.bottom <= visBottom) return;
+    if (top && r.top >= visTop && r.top <= visBottom - 80) return;
     const y = window.scrollY + r.top - (top || r.height > visBottom - visTop ? visTop : (visTop + visBottom - r.height) / 2);
     window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
   }
 
   destroy() {
-    if (this.speaker) this.speaker.stop();
+    if (this.speaker) this.speaker.destroy();
+    this.track.destroy();
     if (this.onVoices) speechSynthesis.removeEventListener('voiceschanged', this.onVoices);
+    if ('mediaSession' in navigator) { try { ['play', 'pause', 'stop', 'previoustrack', 'nexttrack'].forEach((a) => navigator.mediaSession.setActionHandler(a, null)); navigator.mediaSession.metadata = null; } catch (e) { /* ignore */ } }
     this.bar.remove();
     this.openBtn.remove();
     document.body.classList.remove('ll-has-bar');
@@ -334,7 +405,7 @@ export function mountListen(main, ctx) {
   return active;
 }
 
-/** Stop speech and remove the player. Called by the router before every route change. */
+/** Stop narration and remove the player. Called by the router before every route change. */
 export function unmountListen() {
   if (active) { const p = active; active = null; p.destroy(); }
   else if (supported()) speechSynthesis.cancel();

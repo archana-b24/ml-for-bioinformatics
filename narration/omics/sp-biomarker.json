@@ -1,0 +1,193 @@
+{
+ "explain": {
+  "what": [
+   "Spatial biomarker. This lesson belongs to the spatial part of the omics track. Bulk RNA-seq and single-cell RNA-seq both throw away one piece of information: where each cell was in the tissue. Spatial transcriptomics keeps the position of every measurement. That makes it possible to answer a question that bulk data cannot: are the CD8 T cells inside the tumour, which is called an inflamed tumour, or are they held back in the stroma outside it, which is called an excluded tumour?",
+   "The study card at the top of the page sets out the plan. The question: are the CD8 T cells inside the tumour nests or held outside them, and does a spatial feature capture that better than the bulk IFN gamma score? The data: 4 simulated tissue sections, together holding 13,924 cells, measured with a 150-gene panel, plus 396 Visium-like spots. On top of those, there are 40 simulated section summaries, one per patient. These are the 4 main sections plus 36 smaller ones, and 15 of the 40 patients are responders.",
+   "The method: build a neighbour graph on the coordinates of the cells or spots. Then compute Moran's I, run spatial clustering, deconvolve the spots against the single-cell reference, test neighbourhood enrichment, and finally build one hand-made feature per section and evaluate it by ROC AUC. Is this machine learning or statistics? The card says both. The neighbour graph is a modelling choice. Moran's I and neighbourhood enrichment are statistics, tested against permutation nulls. Finding domains and deconvolution are fitted models, a clustering and a constrained regression. And the final feature is designed by hand, evaluated with statistics, and would become an input to a classifier.",
+   "Now, chapter one: what is a spatial biomarker? The one-line summary on the page is: measurements with coordinates, then who is next to whom, then a per-sample number that describes how the tissue is organised. Keep those three stages in mind, because the whole lesson walks through them.",
+   "Spatial transcriptomics measures gene expression while recording where in the tissue each measurement was made. Two resolutions are common. Single-cell-resolution platforms, such as Xenium, CosMx and MERFISH, report a panel of genes for each segmented cell. Spot-based platforms, such as Visium, report counts for the whole transcriptome in each spot. A spot is 55 micrometres across, the spots sit on a grid 100 micrometres apart, and each spot contains a mixture of several cells.",
+   "A spatial biomarker is a quantity computed from those coordinates and cell labels that carries clinical information. An example is the density of CD8 T cells inside the tumour compartment. This page builds one in seven steps, on simulated sections of a lung tumour, using the same fictional study as the bulk and single-cell pages.",
+   "The first figure, titled from measurements to a spatial biomarker, is a pipeline of four boxes read from left to right, joined by arrows. Box one, measurements: 13,924 cells in 4 sections, 150 panel genes, 396 spots of 55 micrometres, each with an x and y position. Box two, the neighbour graph: a Delaunay graph with edges of at most 35 micrometres, giving 5.89 neighbours per cell, which defines what near means for every later step. Box three, spatial statistics: Moran's I with permutations, domains by clustering, deconvolution of spots, and neighbourhood enrichment. Box four, one number per section: CD8 T cells inside the tumour versus in the stroma, which leads to inflamed or excluded, and then to an association with response.",
+   "Next comes a table of key terms. A spot is a capture area of 55 micrometres that sums the RNA of every cell above it; here that is 5 to 11 cells. A neighbour graph has cells or spots as its nodes, and an edge joins two that are close. Every spatial statistic is defined on this graph. Moran's I is the correlation between a value and the average of its neighbours' values; near 0 means no spatial pattern.",
+   "A domain is a contiguous region of tissue with a consistent make-up, such as a tumour nest, the margin, the stroma, or a tertiary lymphoid structure. Deconvolution means estimating the cell-type proportions inside each spot, from the spot's expression and a single-cell reference. And the last row defines the three immune phenotypes. Inflamed means T cells inside the tumour. Excluded means T cells are present but outside it. Desert means few T cells anywhere."
+  ],
+  "why": [
+   "Chapter two: why do we need it? The short answer on the page: bulk expression reports how many T cells are present, not where they are.",
+   "Anti PD-1 therapy works only if T cells can reach the tumour cells. An inflamed tumour has CD8 T cells among its tumour cells. An excluded tumour has them too, but they remain in the fibroblast-rich stroma. A desert has few. A bulk RNA-seq sample averages over the whole piece of tissue, so an inflamed and an excluded tumour can give a similar T-cell signal. To show this, the page places two sections side by side that contain comparable numbers of CD8 T cells, in different places.",
+   "The figure is called same T cells, different places. There are two tissue maps: the inflamed section S1 on the left and the excluded section S3 on the right. Tumour cells are drawn in grey, fibroblasts faintly, and CD8 T cells in a strong colour; other cell types are hidden. In the inflamed map the T cells are scattered among the grey tumour cells; in the excluded map they gather in the fibroblast areas around the tumour nests. Hovering over a CD8 T cell shows its distance to the nearest tumour cell. Under each map are the numbers that bulk data, or a bulk-like count, would report: the CD8 fraction, the bulk IFN gamma score, and the share of CD8 T cells inside the tumour compartment.",
+   "Here is what those numbers say. The CD8 fractions are 8.9 percent in the inflamed section and 6.1 percent in the excluded one. The bulk IFN gamma scores are 1.33 and 0.86. These values differ much less than the organisation of the tissue does: 45 percent of CD8 T cells lie inside the tumour compartment in the first section, against only 8 percent in the second. So spatial data adds the part of the biology that an average cannot represent.",
+   "The page then flags a limit of the simulation that matters for the rest of the lesson. The excluded sections were generated by placing CD8 T cells outside the tumour nests. A feature that measures that placement therefore recovers the very rule that generated the data, which is close to circular. Step 7 comes back to this point."
+  ],
+  "where": [
+   "Chapter three: where is it used? Anywhere the arrangement of cells carries information that their counts do not. The page gives six examples.",
+   "Immuno-oncology: is a tumour inflamed, excluded or desert? Here one compares CD8 density in the tumour core with the invasive margin, using multiplex immunofluorescence, imaging mass cytometry or spatial RNA. A known example is the Immunoscore, CD3 and CD8 density measured by immunohistochemistry, which is a validated prognostic test in colorectal cancer.",
+   "The tumour microenvironment: which cells touch which? Neighbourhood enrichment, for example the Squidpy function nhood enrichment, and ligand and receptor scoring on the spatial graph, test whether T cells contact tumour cells, macrophages or fibroblasts more often than chance. Tissue architecture: domains and layers. Spatially aware clustering methods such as BayesSpace, SpaGCN and STAGATE label cortical layers, tumour nests, margins and tertiary lymphoid structures without manual annotation.",
+   "Gene discovery: spatially variable genes. Moran's I, in Squidpy or Seurat, and methods such as SpatialDE, SPARK-X and nnSVG rank genes whose expression is organised in space. Spot data: deconvolution. Tools such as cell2location, RCTD from the spacexr package, and Stereoscope estimate the mix of cell types in each Visium spot from a single-cell reference. This is the spatial counterpart of bulk deconvolution.",
+   "Clinical translation: predicting response. A published meta-analysis of multiplex immunohistochemistry and immunofluorescence, by Lu and colleagues in JAMA Oncology in 2019, reported that spatial features predicted response to anti PD-1 or anti PD-L1 therapy better than PD-L1 immunohistochemistry, TMB or expression profiling alone. Note the caveat: this was on heterogeneous, mostly retrospective cohorts.",
+   "The chapter ends with when not to use it. First, when the question concerns composition only: single-cell or bulk data are cheaper and come in larger cohorts. Second, when only one or two sections per condition are available. Spatial statistics describe sections, not populations, so replication is the limiting factor. And third, when the sampled area is small relative to how heterogeneous the tumour is."
+  ],
+  "how": [
+   {
+    "say": "Chapter four: how it works. The chapter has seven steps, going from the unit of measurement, through the neighbour graph and four spatial analyses, to a per-section feature evaluated against response.",
+    "at": ".ch-sub"
+   },
+   {
+    "say": "Step 1: spots versus cells. A spot-based platform does not see cells. It sums the RNA under a circular capture area, so one measurement is a mixture. The figure, one tissue measured as spots, overlays spots of 55 micrometres on a 100 micrometre grid on top of the true cell map. Small dots are cells, coloured by type. Larger discs are spots, coloured either by their majority cell type or by their CD8 T fraction. Hovering over a spot shows its composition. Controls let you choose the section, change the spot diameter between 20 and 100 micrometres, and switch the spot colouring. Readouts show the median number of cells per spot, the share of spots dominated by one type at 90 percent or more, the share of cells covered by spots, how many spots contain CD8 T cells, and in how many of those CD8 T cells are the majority.",
+    "at": "step 1"
+   },
+   {
+    "say": "What does changing the diameter show? Widening the spot captures more cells per measurement and mixes more cell types together. Narrowing it gives purer spots, but leaves most of the tissue unmeasured. So mixing and coverage trade off against each other. Single-cell-resolution platforms remove the mixing altogether; spot platforms need deconvolution, which is step 5, to recover the cell types.",
+    "at": "step 1"
+   },
+   {
+    "say": "Step 2: the neighbour graph. Every spatial statistic needs a definition of near, and the usual choice is a graph. Two constructions are common. The Delaunay triangulation connects natural neighbours, and then edges longer than a maximum length are dropped. And k nearest neighbours connects each cell to its k closest cells. The analysis graph on this page is Delaunay with edges up to 35 micrometres. That gives a mean of 5.89 neighbours per cell in section S1, which is inflamed and from a responder.",
+    "at": "step 2"
+   },
+   {
+    "say": "The figure, build the graph in a 200 micrometre window, has two panels. On the left is the whole section; clicking it moves a small window. On the right are the cells and edges inside that window, with edges between a CD8 T cell and a tumour cell drawn thick. You can choose the section, the graph type, and its parameter: the maximum edge length, from 15 to 100 micrometres, or k, from 2 to 15. Readouts give the cells and edges in the window, the mean neighbours per cell, the number of cells with no neighbour, and the number of CD8 T to tumour edges.",
+    "at": "step 2"
+   },
+   {
+    "say": "The lesson of this figure is that the graph is a modelling choice. A short length cap leaves isolated cells at the edge of gaps. A long cap links cells across empty space. k nearest neighbours gives every cell the same number of neighbours regardless of local density, which suits unevenly packed tissue but connects sparse cells to distant ones. Results in the later steps depend on this choice, so it should be reported.",
+    "at": "step 2"
+   },
+   {
+    "say": "Step 3: Moran's I, or is a gene organised in space? Moran's I is the slope of a regression of each cell's value on the average of its neighbours' values, with both centred. It is near 0 when positions carry no information, positive when neighbours resemble each other, and negative for a checkerboard pattern. Significance comes from a permutation test: shuffle the values across cells, keep the graph fixed, recompute I, and compare the real value with the shuffled ones. The test here uses 199 shuffles per gene.",
+    "at": "step 3"
+   },
+   {
+    "say": "The figure, expression against neighbour average, has two panels. On the left is the map of one gene's counts in one section. On the right, each dot is a cell, with its own centred, log-normalised expression on the x axis and the mean of its neighbours on the y axis. The slope of the fitted line is Moran's I, printed in the corner. A Shuffle positions button reassigns the values at random, which removes the spatial pattern and flattens the line. Readouts give the live Moran's I, its z-score against the permutation null, the false discovery rate q, and the value of I after removing the cell-type means.",
+    "at": "step 3"
+   },
+   {
+    "say": "The page reads two genes. EPCAM in section S1, inflamed, has an I of 0.540, because tumour nests are large contiguous blocks. But after subtracting each cell type's mean it falls to minus 0.012. So the pattern is just the position of tumour cells, not a regulated gradient. CXCL9 keeps a smaller I of 0.028, with a q-value of 0.013, after that adjustment, because it is expressed where CD8 T cells, and their IFN gamma, are nearby. Across the 150-gene panel, 86 genes reach a q-value below 0.05 in S1, but only 14 after the cell-type adjustment, and 0 in the desert section.",
+    "at": "step 3"
+   },
+   {
+    "say": "Step 4: spatial domains. A domain is found by clustering cells on their expression after mixing in their neighbours' expression. The principal components, or PCs, of each cell are combined with the neighbour-averaged PCs, weighted by lambda. A lambda of 0 means the cell's own expression only; a lambda close to 1 means mostly the neighbours. Then k-means, with k equal to 4, groups the result. The simulated regions, tumour nest, margin, stroma and tertiary lymphoid structure, are the reference for scoring, using the adjusted Rand index, or ARI. An ARI of 1 means identical partitions, and 0 means agreement at chance level.",
+    "at": "step 4"
+   },
+   {
+    "say": "The figure, increase the neighbour weight lambda, shows two maps of the same section. On the left are the clusters, found from the data only. On the right are the simulated regions, the truth. Hovering over a cell compares the two. A slider sets lambda, and a Play sweep button steps through every value. Readouts give the ARI against the regions across all sections, the ARI against cell types, and the ARI against the regions for the chosen section.",
+    "at": "step 4"
+   },
+   {
+    "say": "The result: agreement with the simulated regions is modest at every lambda. The ARI ranges from 0.492 to 0.633, with its maximum at a lambda of 0.80. Agreement with the cell-type labels is higher, up to 0.917 at a lambda of 0.40, and it collapses to 0.326 at a lambda of 0.95, where smoothing merges small structures into large ones. So the clusters follow the cell types more closely than the region boundaries. That differs from the usual expectation that neighbour smoothing recovers anatomical domains. The page stresses that this is a property of the simulation, not a general statement about real tissue: here the regions differ mainly in cell-type proportions, not in distinct expression programmes, so expression alone only partly identifies them.",
+    "at": "step 4"
+   },
+   {
+    "say": "Step 5: deconvolution with the single-cell reference. A spot's expression is approximately a weighted sum of cell-type profiles. Take the profiles from the annotated single-cell data, which is the reference, and the weights are the proportions. They can be found by non-negative least squares, NNLS, or by a Poisson model that also learns a per-gene platform factor; that is a simplified version of the approach in cell2location and RCTD. One subtlety: cell types contain different amounts of RNA, so the fitted weights are RNA shares. To get cell shares, divide by each type's RNA content.",
+    "at": "step 5"
+   },
+   {
+    "say": "The figure, estimated against true composition, has two panels. On the left, each dot is a spot from all 4 sections, with the true fraction of the chosen cell type on the x axis and the estimated fraction on the y axis. The dashed diagonal is perfect agreement. On the right, bars show the mean error, or bias, for each cell type under the current method, in percentage points; a bar to the right of zero means over-estimated. Controls choose the method, NNLS on marker genes or the Poisson model with a platform factor, a checkbox to convert RNA share to cell share, and the cell type. Readouts give the RMSE over all types and spots, and the correlation r and bias for the chosen type.",
+    "at": "step 5"
+   },
+   {
+    "say": "Across the four combinations, the RMSE, the root mean squared error, ranges from 0.032, for the Poisson model with cell shares, to 0.069, for NNLS with cell shares. The conversion from RNA share to cell share helps the Poisson model, from 0.043 to 0.032. But it raises the NNLS error, from 0.055 to 0.069, mainly through a tumour bias of minus 6.8 points. So the textbook correction is not automatically beneficial: it is only as good as the RNA-content estimates it divides by. CD8 T proportions correlate with the truth at an r of 0.95 in the best configuration. One caution: the reference here is the same simulation that generated the spots, so these accuracies are optimistic for real data.",
+    "at": "step 5"
+   },
+   {
+    "say": "Step 6: neighbourhood enrichment, or who touches whom. Count the graph edges between each pair of cell types. Then compare that count with the same count after shuffling the cell-type labels, 300 permutations, with positions and graph kept fixed. The z-score is the observed count minus the mean of the shuffles, divided by the standard deviation of the shuffles. A positive z means the two types are neighbours more often than chance; a negative z means less often. For the biomarker, the entries that matter are CD8 T next to tumour, and CD8 T next to fibroblast.",
+    "at": "step 6"
+   },
+   {
+    "say": "The figure, neighbourhood enrichment z-scores, has two panels. On the left is a heatmap with the z-score for every pair of cell types in one chosen section, with the number printed in each square; warm colours mean more contact than chance and cool colours mean less. On the right is a bar chart of CD8 T cells against four cell types, with one bar per section for all 4 sections, coloured by phenotype. Hovering shows the values, and readouts give the number of CD8 T cells and the two key z-scores for the chosen section.",
+    "at": "step 6"
+   },
+   {
+    "say": "The results. In the inflamed sections, CD8 T cells touch tumour cells more than chance, with z-scores of 4.3 and 2.3. In the excluded section they touch fibroblasts, with a z of 10.8, and avoid tumour cells, with a z of minus 17.4. The desert section also shows a negative CD8 T to tumour score, minus 7.5, but that is based on only 22 CD8 T cells, against 211 in the excluded section. So a negative z does not by itself distinguish exclusion from absence. And per-section z-scores grow with the number of cells, so they are not comparable between sections of different size.",
+    "at": "step 6"
+   },
+   {
+    "say": "Step 7: the biomarker, CD8 inside the tumour or in the stroma. A per-section feature is computed from the cell map. First the tumour compartment is defined from the data: a cell belongs to it if at least half of its 10 nearest neighbours are tumour cells. Three quantities follow. One: CD8 T cells per 100 cells inside the compartment. Two: the share of CD8 T cells that lie inside. Three: the infiltration ratio, which is the log base 2 of the density inside plus 0.2, divided by the density outside plus 0.2. The 0.2 keeps the ratio finite when a density is zero. Each is compared with bulk-like features on a cohort of 40 simulated sections: the 4 main sections plus 36 smaller ones, of which 14 are inflamed, 13 excluded and 13 desert.",
+    "at": "step 7"
+   },
+   {
+    "say": "The figure is a lab: choose a feature, a task and a cut-off. On the left, each section is a dot, grouped by phenotype along the x axis, at the height of its feature value. An outlined dot is a responder, a larger dot is one of the main sections, and a dashed horizontal line marks the cut-off. On the right is the ROC curve of the chosen feature, plotting the true-positive rate, or sensitivity, against the false-positive rate, one minus specificity, with the current cut-off marked as a dot. The curve for the bulk IFN gamma score is drawn for reference, and the diagonal is chance. The feature menu offers bulk IFN gamma, the CD8 fraction, CD8 in tumour, the infiltration ratio and the share inside. The task is inflamed versus excluded, leaving out deserts, or responders versus non-responders across all sections. Readouts give each AUC with a bootstrap interval, and the sensitivity and specificity at the cut-off.",
+    "at": "step 7"
+   },
+   {
+    "say": "A table lists what to try, what you see, and what it means. First: the infiltration ratio, for inflamed versus excluded. The AUC is 1.000, against 0.758 for bulk IFN gamma, and 9 of the 13 excluded sections score above the lowest inflamed section on bulk IFN gamma. What it means: the spatial feature separates the two phenotypes completely. But excluded tumours were simulated by moving CD8 T cells out of the nests, so the feature measures the generating rule. An AUC of 1 is expected, and it is not independent evidence.",
+    "at": "step 7"
+   },
+   {
+    "say": "Second: switch the task to responders. The AUCs are 0.792 for the CD8 fraction, 0.744 for CD8 in tumour, 0.715 for bulk IFN gamma, 0.675 for the infiltration ratio, and 0.603 for the share inside. What it means: the ranking differs from the textbook expectation, because the bulk-like CD8 fraction scores highest. Response was assigned from the phenotype alone: 10 of the 14 inflamed, 4 of the 13 excluded, and 1 of the 13 desert sections responded. So even the true phenotype gives an AUC of only 0.805. The phenotype is the ceiling for any feature in this simulation, and the CD8 fraction reaches 0.792 without any spatial information.",
+    "at": "step 7"
+   },
+   {
+    "say": "Third: read the bootstrap intervals in the readout. For responders, bulk IFN gamma is 0.715, with an interval from 0.56 to 0.88, and CD8 in tumour is 0.744, with an interval from 0.57 to 0.91. With 15 responders among 40 sections, the intervals overlap widely, so the ordering of the features is not reliable. Fourth: move the cut-off. The dot moves along the ROC curve, and sensitivity falls as specificity rises. A cut-off turns a ranking into a decision; the AUC summarises every cut-off, and the clinical choice depends on the cost of each kind of error.",
+    "at": "step 7"
+   },
+   {
+    "say": "Check yourself. The infiltration ratio gives an AUC of 1.000 for inflamed versus excluded. Does that show it will predict response in real patients? The answer is no. Here the phenotype labels were produced by the same rule the feature measures, and response was assigned from the phenotype with probabilities below 1: 10 of 14 inflamed, 4 of 13 excluded and 1 of 13 desert. Evidence for clinical use requires an independent cohort with outcome data, and a definition of the feature fixed beforehand.",
+    "at": "step 7"
+   }
+  ],
+  "pitfalls": [
+   "Chapter five: pitfalls. For each common problem, the page gives the symptom that gives it away, why it happens, and how to address it. There are eight.",
+   "One: spots are mixtures. The symptom is a statement like: this spot expresses CD8A, so T cells are here. But every spot contains several cell types, 5 to 11 cells here, and CD8 T cells are rarely the majority. The fix: deconvolve first, or use single-cell-resolution data, and state what a spot value represents.",
+   "Two: graph choice. The symptom is results that change with the graph. The edge cap, k and radius change the neighbour counts, 5.89 per cell at 35 micrometres here, and therefore every statistic built on them. The fix: fix the graph before looking at results, report it, and check that conclusions survive a reasonable change.",
+   "Three: composition mistaken for regulation. The symptom is hundreds of spatially variable genes. Here 86 of 150 genes pass a q-value below 0.05 in S1, but only 14 after removing cell-type means. Most hits simply track where the cell types are. The fix: test within cell types, and rank genes by I rather than by p, because p is near its floor for many genes.",
+   "Four: domains follow cell types. The symptom is clusters that do not match the anatomy. The maximum ARI against the regions is 0.633 here, below the agreement with cell types. The fix: validate domains against independent annotation, and report the smoothing weight and k.",
+   "Five: deconvolution reference mismatch. The symptom is proportions that do not sum correctly or are biased. Here the bias reached 6.8 points for a single cell type, even with a matched reference. The fix: use a reference from the same tissue and platform, and check the bias for each type.",
+   "Six: circularity. The symptom is an AUC of 1.0. A feature that re-measures how a phenotype was defined, or how it was simulated, will separate it perfectly. The fix: evaluate against outcome in an independent cohort, with the definition fixed in advance.",
+   "Seven: few sections, few events. The symptom is very wide intervals. 40 sections and 15 responders cannot rank features whose AUCs differ by about 0.05. Spatial statistics describe a section, not a population. The fix: report bootstrap intervals, and increase the number of patients, not the number of cells.",
+   "And eight: sampling. The symptom is a result that depends on the field of view. A biopsy covers a few square millimetres of a heterogeneous tumour, and the invasive margin may be absent from it. The fix: record the sampled area, and compare features across multiple regions where available."
+  ],
+  "recap": [
+   "Chapter six: the recap. Here are the key points of this lesson.",
+   "Spatial data adds coordinates to every measurement. Spots are mixtures of cells; single-cell-resolution platforms are not. Every spatial statistic is defined on a neighbour graph, and its construction, the edge cap or k, is a modelling choice that should be reported.",
+   "Moran's I measures similarity between neighbours, and a permutation test gives its significance. Most hits follow the layout of cell types, so test within cell types. Spatial domains from neighbour-smoothed clustering follow cell types more closely than anatomical regions in this simulation.",
+   "Deconvolution recovers spot composition from a single-cell reference, and the correction from RNA share to cell share can help or hurt depending on the method. Neighbourhood enrichment compares observed edges between cell types with shuffled labels, and contact between CD8 T cells and tumour cells distinguishes inflamed from excluded sections.",
+   "A per-section feature, CD8 inside versus outside the tumour compartment, separates inflamed from excluded tumours, but here that is near-circular, because the phenotypes were simulated that way. For response, the CD8 fraction ranked highest, with an AUC of 0.792, and the intervals overlap. Claims need an independent cohort.",
+   "Finally, the code. Squidpy in Python, and Seurat or spacexr in R, cover the graph, autocorrelation, enrichment and deconvolution steps used on this page. The Python version builds a Delaunay neighbour graph with edges up to 35 micrometres, noting that Visium data would use the grid option instead. It computes Moran's I for every gene with 199 permutations and prints the top genes, then runs and plots neighbourhood enrichment between annotated cell types. Last, it builds the per-section feature: for each cell it takes the share of its graph neighbours that are tumour cells, marks cells where that share is at least one half as inside the tumour, and computes CD8 T cells per 100 cells in that compartment. The R version finds spatially variable genes with Seurat's Moran's I method, then deconvolves the spots with RCTD from spacexr, using the annotated single-cell reference, and normalises the weights into proportions per spot.",
+   "That is the end of this lesson. Related lessons cover single-cell clustering, the response classifier, survival, and logistic regression."
+  ]
+ },
+ "revision": {
+  "what": [
+   "Quick revision: spatial biomarker. Spatial transcriptomics keeps the position of each measurement. Single-cell-resolution platforms, such as Xenium, CosMx and MERFISH, measure cells; Visium measures 55 micrometre spots on a 100 micrometre grid, each a mixture of 5 to 11 cells here. A spatial biomarker is a per-sample number describing tissue organisation, such as CD8 T density inside the tumour.",
+   "The pipeline: measurements with coordinates, then a neighbour graph defining who is next to whom, then spatial statistics, then one number per section evaluated against response. Key terms: a domain is a contiguous region of consistent make-up; deconvolution estimates cell-type proportions in each spot from a single-cell reference."
+  ],
+  "why": [
+   "Bulk data says how many T cells, not where. An inflamed and an excluded section have CD8 fractions of 8.9 and 6.1 percent, but 45 versus 8 percent of CD8 T cells inside the tumour. Caution: the excluded sections were simulated that way, so a placement feature is close to circular."
+  ],
+  "where": [
+   "Uses: immune phenotyping and the Immunoscore, neighbourhood enrichment, spatial domains, spatially variable genes, spot deconvolution, response prediction. Avoid it for composition-only questions, with one or two sections per condition, or with a small sampled area."
+  ],
+  "how": [
+   {
+    "say": "Spots are mixtures: wider spots mix more cell types, narrower spots leave most of the tissue unmeasured. Spot platforms need deconvolution; single-cell platforms do not.",
+    "at": "step 1"
+   },
+   {
+    "say": "Every statistic rests on a neighbour graph; here Delaunay with edges up to 35 micrometres, 5.89 neighbours per cell. Report it.",
+    "at": "step 2"
+   },
+   {
+    "say": "Moran's I is the slope of a cell's value on its neighbours' average, tested by permutation. 86 of 150 genes are significant in S1, only 14 within cell types.",
+    "at": "step 3"
+   },
+   {
+    "say": "Neighbour-smoothed domains follow cell types more than regions: ARI at most 0.633 against regions.",
+    "at": "step 4"
+   },
+   {
+    "say": "Deconvolution fits each spot as a weighted sum of reference profiles, by NNLS or a Poisson model. Weights are RNA shares; dividing by RNA content gives cell shares. RMSE ranges from 0.032 to 0.069, and the correction helped Poisson but hurt NNLS.",
+    "at": "step 5"
+   },
+   {
+    "say": "Neighbourhood enrichment compares edge counts between cell types with shuffled labels, as a z-score. Excluded CD8 T cells touch fibroblasts, z of 10.8, and avoid tumour, z of minus 17.4. A desert is negative too, from only 22 CD8 T cells, and z grows with section size.",
+    "at": "step 6"
+   },
+   {
+    "say": "The infiltration ratio gives AUC 1.000 for inflamed versus excluded, which is circular. For response, the CD8 fraction leads at 0.792, below the phenotype ceiling of 0.805, with wide overlapping intervals.",
+    "at": "step 7"
+   }
+  ],
+  "pitfalls": [
+   "Pitfalls: spots are mixtures; graph choice; composition mistaken for regulation; domains follow cell types; reference mismatch; circularity; few sections and events; and sampling. Increase patients, not cells, and validate in an independent cohort."
+  ]
+ }
+}

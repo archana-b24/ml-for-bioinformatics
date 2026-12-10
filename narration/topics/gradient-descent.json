@@ -1,0 +1,231 @@
+{
+ "explain": {
+  "what": [
+   "Gradient descent. This is the procedure that fits most machine learning models. It rests on three ideas. A loss function scores how wrong the current model is. The gradient gives the direction in which that loss rises fastest. And gradient descent takes a small step in the opposite direction, then repeats, until the loss stops falling.",
+   "As on every page, the running example is the simulated study of 180 lung cancer patients treated with an anti PD-1 immunotherapy. Only 63 of the 180, about 35 percent, responded. Each patient has a tumour biopsy, with gene expression, mutations and PD-L1 staining, plus basic clinical data, and a further 120 patients from a third hospital are kept aside for validation. Because the data are simulated, the true rule behind response is known, so every model can be checked against it. A panel under the study card lets you peek at the first ten patients and what each column means; it is shown on screen.",
+   "The question for this page is: how does a model find its weights? The running model predicts the percentage of CD8 T cells from the IFN gamma score, using a straight line. Later in the lesson, the same machinery predicts the probability of response from three biopsy features.",
+   "Now, chapter one: what is gradient descent? The one-line summary on the page is: measure the error, then find the downhill direction, then take a small step, then repeat. Hold on to that loop, because everything in this lesson is a refinement of it.",
+   "A model has parameters, also called weights, and each setting of the parameters makes different predictions. Fitting means choosing the setting with the lowest loss. The loss is a single number that summarises how far the predictions are from the observed values. Gradient descent is an iterative method for finding that setting. It starts from an initial guess and improves it one small step at a time, using only local information: the slope of the loss at the point where it currently stands. It never needs to see the whole landscape at once.",
+   "The diagram follows the first step on the study data. The model is a straight line: CD8 percent is approximately a plus b times the quantity IFN gamma minus 5.95. Here 5.95 is the mean IFN gamma score, so subtracting it centres the feature. That makes the two parameters easy to read. a is the predicted CD8 percent for a patient with average IFN gamma, and b is the change in CD8 percent per unit of IFN gamma.",
+   "The figure, titled one iteration of gradient descent on the study data, is four boxes in a row, joined by arrows, with an arrow looping back from the last box to the first. Box one is the current guess: a equals 0 and b equals 0, so the line predicts a CD8 of 0 percent for every patient. Box two asks: how wrong? The MSE, the mean of the squared differences between measured and predicted values, is 164.3. Box three asks: which way? The partial derivative of the loss with respect to a is minus 18.74, and with respect to b it is minus 23.72. Both are negative, which means raising a and b lowers the loss.",
+   "Box four takes the step downhill. The new a is 0 minus 0.1 times minus 18.74, which is 1.87. The new b is 0 minus 0.1 times minus 23.72, which is 2.37. With those values the MSE falls to 94.8. The loop arrow underneath reads: repeat with the new guess until the loss stops falling. So a single step, using only the slope at the starting point, has already cut the error by more than a third.",
+   "Next comes a table of key terms, each tied to the study. Parameters, written theta, are the numbers the model learns; here, the intercept a and the slope b of the line. The loss, written L of theta, is one number measuring how wrong the predictions are, averaged over patients. Here it is the mean squared error, or MSE, which equals 164.3 when a and b are both 0. The loss surface is the loss as a function of every possible parameter setting. Here it is a bowl over the plane of a and b values, which you will see in step 3.",
+   "The gradient, written as an upside-down triangle in front of L, is the vector of slopes of the loss, one per parameter, and it points uphill. At the start it is minus 18.7 for a and minus 23.7 for b. The learning rate, written eta, is the step-size multiplier applied to the gradient; here eta equals 0.1. An iteration, or update, is one application of the rule: theta becomes theta minus eta times the gradient of L. Here the first update moves the parameters from 0 and 0 to 1.87 and 2.37.",
+   "A batch is the set of patients used for one gradient, and an epoch is one full pass through the training data. Here the full batch is all 180 patients, and step 4 looks at smaller batches. Finally, convergence is the point at which further steps no longer reduce the loss appreciably. For this model, the minimum MSE is 33.5."
+  ],
+  "why": [
+   "Chapter two: why do we need it? The short answer on the page: most models have no formula for their best parameters, and searching all possible settings is infeasible.",
+   "For a straight line fitted by least squares there is in fact an exact formula, known as the normal equations. For the study data it gives a equals 9.37 and b equals 3.63. So for this particular model, gradient descent is not needed at all; it is used here because the answer can be checked. Most models are not so convenient, for three reasons.",
+   "First, no closed form. Logistic regression, Cox regression, penalised models with a lasso term, and every neural network have no formula for their best parameters, so they must be fitted iteratively. Second, too many parameters for exact second-order methods. Newton's method, known in statistics as IRLS, iteratively reweighted least squares, needs a p by p matrix of second derivatives, where p is the number of parameters. That is cheap for 4 parameters and impossible for the millions in a single-cell foundation model. Third, too much data for one pass. Atlases with millions of cells do not fit in memory at once, so gradients are estimated from small random batches instead.",
+   "A worked example compares grid search with following the slope. The brute-force alternative is to evaluate the loss on a grid of parameter values and keep the best point. With 100 candidate values per parameter, the two-parameter line needs 100 squared, which is 10,000 loss evaluations. A logistic model with three features and an intercept, so four parameters, needs 100 to the power 4, which is 100 million. And a network with 10,000 weights would need 10 to the power 20,000 evaluations, which is not computable.",
+   "Gradient descent, with eta equal to 0.1, reaches within 1 percent of the minimum MSE in 13 steps, each costing about one pass over the 180 patients. The key point is how the cost grows. For grid search it grows exponentially with the number of parameters. For gradient descent it grows with the number of steps, not exponentially with the number of parameters.",
+   "The chapter closes with a table comparing five approaches, by typical use, cost per step and limitation. First, the exact formula, the normal equations. It is used for linear regression and ridge regression, costs one solve of a p by p system, and its limitation is that it exists only for a few models. Second, Newton's method, or IRLS. It is used for generalised linear models, as in glm in R and statsmodels in Python, and also in DESeq2 and Cox regression. Each step needs a p by p matrix of second derivatives, so it is too costly beyond a few thousand parameters.",
+   "Third, gradient descent with the full batch, highlighted as the subject of this page. It works for any differentiable loss, and costs one gradient per step. Its limitations: it needs a learning rate, and it is slow on stretched surfaces. Fourth, stochastic or mini-batch gradient descent, used for large data and neural networks. Each step costs a gradient on a small batch; the limitation is that it is noisy and needs a decaying learning rate. Fifth, momentum and Adam, the deep learning default. They cost the same as stochastic gradient descent plus some running averages, and their limitation is extra settings, the constants beta one and beta two."
+  ],
+  "where": [
+   "Chapter three: where is it used? Wherever a model is fitted by minimising a differentiable loss. The page gives eight examples.",
+   "Deep learning: every neural network. The weights in scVI, Geneformer, scGPT and image models of H and E slides are trained with mini-batch gradient descent, usually with Adam or AdamW. Backpropagation, a term you will often hear alongside it, is not a separate optimiser: it is the method for computing the gradient. Single-cell: latent-variable models. scVI and totalVI minimise a variational loss on mini-batches of cells, and cell2location and Stereoscope fit spatial deconvolution models the same way.",
+   "Embeddings: t-SNE and UMAP. t-SNE minimises a KL divergence by gradient descent with momentum, and UMAP optimises its layout with stochastic gradient descent on a cross-entropy loss. This is why the iteration count and the learning rate change the picture you get. Spatial mapping: Tangram. Tangram maps single cells onto spatial spots by optimising a mapping matrix with gradient descent, so that the projected expression matches the measured spots.",
+   "Penalised regression: large lasso and elastic-net models. glmnet uses coordinate descent, a close relative that updates one weight at a time. And scikit-learn's SGD classifier fits logistic and linear models by stochastic gradient descent when the data are too large for exact solvers. Sequence models: genomics deep learning. Models that predict chromatin accessibility or expression from DNA sequence, such as Enformer-style convolutional networks and transformers, are trained by Adam on millions of sequence windows.",
+   "Matrix factorisation: imputation and recommendation. Low-rank factorisations of cell by gene matrices, or drug by cell-line matrices, are often fitted by stochastic gradient descent over the observed entries. And outside biology: language and vision models. Large language models and image classifiers are trained by the same algorithm, at much larger scale, with learning-rate warm-up and decay schedules.",
+   "The chapter ends with when not to use it. First, when a closed-form solution exists, as for ordinary least squares. Second, when the model is small and a Newton or IRLS solver is faster and more exact, as for standard glm fits and Cox models. Third, when the objective is not differentiable or the parameters are discrete, such as decision-tree splits, cluster assignments in k-means, or choices of feature subsets. Those need greedy or combinatorial methods instead, because there is no slope to follow."
+  ],
+  "how": [
+   {
+    "say": "Chapter four: how it works. This chapter has six steps, running from measuring error to training the response model and checking it on Centre C. Along the way it covers the gradient, the learning rate, batches, and the improved optimisers momentum and Adam.",
+    "at": ".ch-sub"
+   },
+   {
+    "say": "Step 1: a loss function measures how wrong the model is. For a prediction, y hat, of a measured value, y, the residual is y minus y hat: the measured value minus the predicted one. The mean squared error, or MSE, averages the squared residuals over patients. In words: MSE equals one over n, times the sum over all patients of each residual squared. Squaring does three things. It stops positive and negative errors cancelling. It makes the loss smooth. And it penalises large errors more than small ones.",
+    "at": "step 1"
+   },
+   {
+    "say": "The figure is titled: how wrong is this line? It plots CD8 T cells, as a percentage of cells, against the IFN gamma score, in log 2 expression. Each dot is a discovery patient, and a line runs through them. Vertical segments join each dot to the line; these are the residuals, measured minus predicted CD8 percent. Two sliders set a, the CD8 percent at mean IFN gamma, and b, the slope, and a button jumps to the least-squares line. Readouts show the MSE, its square root, the mean absolute residual, and the share of the MSE that comes from the worst patients. Hovering over a patient shows its contribution to the loss.",
+    "at": "step 1"
+   },
+   {
+    "say": "The least-squares line reaches an MSE of 33.5. Its square root, 5.8, is a typical error in percentage points. But that error is very unevenly shared. The worst 9 patients, which is 5 percent of them, contribute 50 percent of the MSE. The reason is that CD8 percent is right-skewed, and its spread grows with IFN gamma. Squaring gives those few large residuals most of the weight. Keep that in mind; it returns as a pitfall.",
+    "at": "step 1"
+   },
+   {
+    "say": "A worked example covers log-loss, for a yes or no outcome. For response, coded 1 or 0, the model outputs a probability, p, and the standard loss is the log-loss, also called binary cross-entropy. For a responder it is minus the natural log of p. For a non-responder it is minus the natural log of one minus p. So it is small when the model gave a high probability to what actually happened, and large when the model was confidently wrong. The page works it through with a logistic regression on IFN gamma.",
+    "at": "step 1"
+   },
+   {
+    "say": "Three patients are shown. Patient P004 responded, and the model gave a probability of 0.927; the loss is minus the log of 0.927, which is 0.08, very small. Patient P169 also responded, but the model gave only 0.037; the loss is minus the log of 0.037, which is 3.30, large. Patient P131 did not respond, yet the model gave 0.800; the loss is minus the log of 0.200, which is 1.61. That last one is a confident mistake, and it is penalised accordingly.",
+    "at": "step 1"
+   },
+   {
+    "say": "The mean log-loss over all 180 patients is 0.452. Two baselines put that in context. Predicting a probability of 0.5 for everyone gives the natural log of 2, which is 0.693. Predicting the overall response rate, 0.35, for everyone gives 0.647. So the IFN gamma model does clearly better than either. One more fact: minimising log-loss is the same as maximising the likelihood, so this is exactly the criterion a standard logistic regression fit uses.",
+    "at": "step 1"
+   },
+   {
+    "say": "Check yourself: why not use the plain sum of residuals as the loss? Because positive and negative residuals cancel, so a poor line through the middle of the data could score 0. Squaring, or taking absolute values, prevents this. Squaring has an extra advantage: it gives a smooth bowl whose slope is defined everywhere, which gradient descent needs.",
+    "at": "step 1"
+   },
+   {
+    "say": "Step 2: the gradient is the slope of the loss. To see it in one dimension, hold a at its best value and vary only the slope, b. The MSE then traces a parabola. Its derivative, d L by d b, is the slope of that curve at the current point. If it is positive, the loss rises as b increases, so b should decrease; if it is negative, b should increase. The update rule is: b becomes b minus eta times d L by d b. That always moves downhill, and it moves further when the slope is steep.",
+    "at": "step 2"
+   },
+   {
+    "say": "The figure, titled one parameter, slope of the loss and the step it implies, shows the MSE as a U-shaped curve against b, with a cross at the minimum. A dot marks the current b, and a green segment touching the curve there is the tangent, whose tilt is the slope. An arrow shows where the next update would move b, with a learning rate eta of 0.1. A slider sets b and a button takes one step; readouts give b, the MSE, the slope, the next b, and the distance to the best b. Far up the side of the curve the arrow is long; near the bottom it shrinks, because the slope flattens.",
+    "at": "step 2"
+   },
+   {
+    "say": "A worked example computes the gradient. For MSE the derivative has a simple form. d L by d b equals minus two over n, times the sum over patients of each residual multiplied by x tilde, where x tilde is IFN gamma minus 5.95, the centred score. In words, each patient pulls on the slope in proportion to its residual times its distance from the mean IFN gamma. At b equals 1, the analytic formula gives minus 17.178. A numerical check gives the same: take the loss at b plus 0.0001, subtract the loss at b minus 0.0001, and divide by 0.0002. That also gives minus 17.178.",
+    "at": "step 2"
+   },
+   {
+    "say": "With several parameters, the gradient is the vector of these partial derivatives, one per parameter: the partial derivative of L with respect to a, and the partial derivative of L with respect to b. Software computes it automatically, by automatic differentiation, which in neural networks is called backpropagation. Comparing an analytic gradient with the numerical version, as just done, is the standard check of a hand-written gradient.",
+    "at": "step 2"
+   },
+   {
+    "say": "Step 3: the learning rate: too small, too large, and the shape of the bowl. With both parameters free, the loss is a bowl over the plane of a and b. Each update moves perpendicular to the contour lines, straight down the local slope. The learning rate eta sets how far. If it is too small, progress is slow. If it is too large, each step overshoots the valley floor, so the iterates oscillate from side to side and then diverge.",
+    "at": "step 3"
+   },
+   {
+    "say": "How large eta can be depends on the curvature of the bowl. For MSE the bound is: eta must be less than 2 over lambda max, where lambda max is the largest eigenvalue of the matrix of second derivatives, in other words the steepest curvature. The figure has a selector that changes only how the same line is written. With IFN gamma as measured, uncentred, the intercept a becomes the CD8 percent at an IFN gamma of 0, which is far outside the data. As a result the intercept and slope become strongly coupled: changing one forces a compensating change in the other.",
+    "at": "step 3"
+   },
+   {
+    "say": "The figure is titled gradient descent on the CD8 on IFN gamma loss surface. The left panel is a contour map of the MSE over a and b, like a topographic map: darker is lower, and a cross marks the minimum. Each dot is one update, joined into a path. You can click the map to start from another point. The right panel plots the distance above the minimum MSE against the update number, on a log scale, so steady progress appears as a falling straight line. Controls choose centred or uncentred IFN gamma, set the learning rate, and run, step or reset; readouts include the gradient size, the stability limit 2 over lambda max, and whether the run is converging or diverging.",
+    "at": "step 3"
+   },
+   {
+    "say": "The numbers. Centred: lambda max is 6.54, so eta must stay below 0.306. The curvatures in the two directions differ by a factor of 3.3, so the bowl is only mildly stretched, and 30 updates at an eta of 0.1 bring the MSE to within 1.3 times 10 to the power minus 4 of the minimum. Uncentred: lambda max is 79.1, the limit drops to 0.025, and the curvatures differ by a factor of 478. The bowl becomes a long, narrow valley. After 300 updates at an eta of 0.02, the slope is still 2.92 instead of 3.63.",
+    "at": "step 3"
+   },
+   {
+    "say": "The data and the best line are identical in both cases. Only the conditioning of the problem has changed, meaning how stretched the bowl is. This is why features are centred or standardised before gradient-based fitting.",
+    "at": "step 3"
+   },
+   {
+    "say": "Check yourself: with IFN gamma uncentred, why does an eta of 0.03 diverge, although 0.02 converges? The steepest direction has a curvature, lambda max, of 79.1. Along that direction, each update multiplies the remaining error by one minus eta times lambda max. For eta of 0.02 that factor is minus 0.58: the error shrinks, while flipping sign at each step. For eta of 0.03 it is minus 1.37: the error grows in size at every step, so the run blows up.",
+    "at": "step 3"
+   },
+   {
+    "say": "Step 4: stochastic and mini-batch gradient descent. The full gradient averages over every patient. Stochastic gradient descent, or SGD, estimates it from one randomly chosen patient. Mini-batch gradient descent estimates it from a small random batch; in deep learning, typically 32 to 512 samples. One epoch is one pass through all patients. So smaller batches mean more updates per epoch, each cheaper and noisier. In the figure, each run uses the same compute budget per epoch: 180 per-patient gradients.",
+    "at": "step 4"
+   },
+   {
+    "say": "The figure is titled same data, different batch sizes. The left panel shows the path of every update on the centred loss surface. The right panel shows the MSE above the minimum at the end of each epoch, on a log scale, and keeps the most recent run for each batch size for comparison. You can choose a batch size of 1, 10, 30, or the full batch of 180; set the learning rate; tick a box to shrink eta each epoch, dividing it by one plus half the epoch number; and run 20 epochs. Batches are drawn with a fixed random seed. Small batches trace a jittery, wandering path; the full batch traces a smooth one.",
+    "at": "step 4"
+   },
+   {
+    "say": "The results at an eta of 0.03. After one epoch, the MSE is 105.38 above the minimum with the full batch, which has made only 1 update. With batches of 10, making 18 updates, it is 10.34. With single patients, making 180 updates, it is 15.87. After 20 epochs the order changes. The full batch is at 7.40, batches of 10 at 0.12, and single patients at 18.26. Small batches make fast early progress but never settle, because each update follows one noisy estimate of the gradient.",
+    "at": "step 4"
+   },
+   {
+    "say": "Shrinking eta over the epochs removes most of this noise floor: with single patients and a shrinking eta, the final distance from the minimum is 0.09. In practice, on a GPU, mini-batches of 32 to 512 balance the two effects: enough updates per epoch for fast progress, and enough samples per update for a stable gradient.",
+    "at": "step 4"
+   },
+   {
+    "say": "Step 5: momentum and Adam. Plain gradient descent uses only the current slope. So on a narrow valley, like the uncentred surface of step 3, it zigzags across the steep direction and advances only slowly along the shallow one. Two refinements are standard. Momentum keeps a running sum of past gradients, called v. At each step, v becomes beta times v plus the gradient, and theta becomes theta minus eta times v, with beta approximately 0.9. Consistent directions accumulate speed; oscillating directions cancel out.",
+    "at": "step 5"
+   },
+   {
+    "say": "Adam also keeps a running average of the squared gradients, and divides each parameter's step by its square root. As a result, every parameter moves at a similar rate, regardless of the scale of its gradient. Adam, and its variant AdamW, which adds weight decay, is the default optimiser for neural networks.",
+    "at": "step 5"
+   },
+   {
+    "say": "The figure, titled three optimisers on the uncentred surface, puts all three on the narrow valley from step 3, all starting at a and b equal to 0. Plain gradient descent uses an eta of 0.02; momentum uses an eta of 0.02 with a beta of 0.9; and Adam uses an eta of 0.5. The left panel shows the three paths on the contour map, and the right panel shows each one's distance above the minimum MSE, on a log scale. You can drag a slider or press Play to advance the updates and watch the paths grow.",
+    "at": "step 5"
+   },
+   {
+    "say": "After 300 updates, the MSE above the minimum is 1.80 for plain gradient descent, 3.9 times 10 to the power minus 12 for momentum, and 2.9 times 10 to the power minus 9 for Adam. Momentum first comes within 0.01 of the minimum at update 77, and Adam at update 174, while plain gradient descent does not get there within the run. On the map, both momentum and Adam overshoot and curve back before settling. That is expected behaviour, not an error. And centring the feature, as in step 3, removes most of the problem for plain gradient descent as well.",
+    "at": "step 5"
+   },
+   {
+    "say": "Step 6: the training lab, fitting the response model by gradient descent. The same algorithm fits the logistic regression for response, with log-loss as the loss. The weights start at 0 and are trained on the 180 discovery patients. After every epoch, the log-loss is also computed on the 120 validation patients from Centre C, who are never used for the updates. Dashed lines show the exact minimum, found by Newton's method, IRLS, on the same features.",
+    "at": "step 6"
+   },
+   {
+    "say": "The figure is titled train the response model. The left panel plots log-loss after each epoch, one curve for the training patients and one for the validation patients, with dashed lines marking the exact fit. The right panel shows the predicted probability of response for each validation patient after the last epoch, with responders in one row and non-responders in another; hovering gives details. Controls choose the features, either IFN gamma, log 2 TMB and CAF, or all ten features; whether to standardise them; the optimiser; the batch size; the learning rate, from 0.001 to 3; and the number of epochs, up to 300. Readouts show the updates, the training and validation log-loss, the exact minimum, the validation AUC, and the status.",
+    "at": "step 6"
+   },
+   {
+    "say": "A table suggests what to try, what you will see, and what it means. First: with three standardised features and 100 epochs, change eta from 0.3 to 0.01, then to 3. The training log-loss goes from 0.418 to 0.585 to 0.417, against an exact minimum of 0.417. Too small a step stops short of the minimum within the budget. And on this convex loss, even a large step still converges once the features are standardised.",
+    "at": "step 6"
+   },
+   {
+    "say": "Second: all ten features, unstandardised. Try gradient descent with eta 0.03, then eta 0.001, then Adam with eta 0.03. The training log-loss goes from 6.676 to 0.517 to 0.415, against an exact minimum of 0.403. Raw features, such as PD-L1 up to 100 percent and age in years, make the surface badly conditioned. Plain gradient descent needs a tiny eta, and then converges slowly. Adam rescales each weight's step, which helps, but does not fully solve it in 100 epochs.",
+    "at": "step 6"
+   },
+   {
+    "say": "Third: a batch of 8 against the full batch, at eta 0.03, for only 5 epochs. The training log-loss is 0.483 after 115 updates with batches of 8, against 0.672 after 5 updates with the full batch. For the same number of passes through the data, mini-batches make many more updates and get further.",
+    "at": "step 6"
+   },
+   {
+    "say": "Fourth: all ten features, for 300 epochs. The training log-loss is 0.403, against 0.418 with three features. But the validation log-loss is 0.408, against 0.422. The lowest validation loss comes at epoch 300, with 0.408. The general lesson is that a lower training loss does not imply a lower validation loss. Stopping when the validation loss stops improving, called early stopping, acts as a form of regularisation. Here the validation curve is still falling at the end, so it would not stop early.",
+    "at": "step 6"
+   },
+   {
+    "say": "Fifth: compare with the exact fit. The validation AUC is 0.889 for gradient descent and 0.888 for IRLS. Once converged, gradient descent and Newton's method give the same model. For a convex loss, the optimiser affects speed and stability, not the answer.",
+    "at": "step 6"
+   }
+  ],
+  "pitfalls": [
+   "Chapter five: pitfalls. For each common problem, the page gives the symptom that gives it away, the cause, and the fix. There are eight.",
+   "One: the learning rate is too large. The symptom is a loss that becomes NaN, meaning not a number, or explodes. Each step overshoots and the error grows. For the uncentred CD8 model, any eta above 0.025 diverges. The fix: lower eta, by factors of 3 to 10; standardise the features; use gradient clipping; or, for large networks, a learning-rate warm-up.",
+   "Two: unscaled or uncentred features. The symptom is slow, zigzagging progress. Uncentred IFN gamma makes the curvature ratio 478 instead of 3.3. Features on very different scales, such as PD-L1 percent, age and log expression, do the same. The fix: centre and standardise the inputs. Adam reduces the problem, but does not remove it.",
+   "Three: stopping before convergence. The symptom is weights that differ from those of glm or statsmodels. After 300 updates at an eta of 0.02 on the uncentred surface, the slope is 2.92; after 1,000 updates it is 3.56; the exact value is 3.63. Yet the loss curve had flattened visually long before. The fix: monitor the size of the gradient and the change in loss, and compare with an exact solver when one exists.",
+   "Four: the noise of small batches. The symptom is a loss that jumps around and never settles. With a batch size of 1 and a constant eta, the MSE after 20 epochs is 18.26 above the minimum, against 0.09 with a shrinking eta. The fix: decay the learning rate, enlarge the batch, or average the last few iterates.",
+   "Five: optimising the wrong target. The symptom is a training loss that keeps falling while the validation loss does not. Gradient descent minimises the training loss and nothing else. A lower training loss, from more features or more epochs, can leave validation performance unchanged or worse. The fix: track a validation loss, and use early stopping and regularisation.",
+   "Six: non-convex losses. The symptom is different runs giving different answers. Linear and logistic regression have a single bowl-shaped minimum, so every start gives the same answer. Neural networks, t-SNE and UMAP have many minima, and the result depends on the random seed and the initialisation. The fix: fix and report the seeds, repeat the runs, and report the variation across them.",
+   "Seven: loss choice and outliers. The symptom is that a few samples dominate. Squared error gives large residuals most of the influence: the worst 5 percent of patients supply 50 percent of the CD8 MSE. The fix: transform skewed outcomes, for example by taking the log of CD8 percent, or use an absolute or Huber loss, which grows only linearly for large errors.",
+   "And eight: the loss is not the evaluation metric. The symptom is an excellent loss but poor decisions. Log-loss and MSE are chosen because they are smooth and have useful gradients. The quantity you actually care about, such as AUC, sensitivity at a threshold, or calibration, must be checked separately, on held-out data."
+  ],
+  "recap": [
+   "Chapter six: the recap. Here are the key points of this lesson.",
+   "A loss function turns how wrong a model is into one number: MSE for measurements, and log-loss for yes or no outcomes. Fitting means minimising it. The gradient is the vector of slopes of the loss with respect to each parameter. It points uphill, so gradient descent steps the other way: theta becomes theta minus eta times the gradient of L.",
+   "The learning rate, eta, trades speed against stability. Too small is slow; above 2 over lambda max, on a quadratic loss, the iterates diverge. The shape of the loss surface sets the speed, and centring and standardising the features turns a narrow valley into a round bowl.",
+   "Stochastic and mini-batch gradient descent use a random subset of samples per step. That is cheaper and faster early on, but noisier near the end, so the learning rate is usually decayed. Momentum accumulates consistent directions; Adam also rescales each parameter's step. Adam or AdamW is the default for neural networks.",
+   "For convex models, such as linear and logistic regression, every correct optimiser reaches the same answer; for neural networks, the result depends on the initialisation and the seed. And the optimiser only minimises the training loss. Generalisation is checked on held-out data, and early stopping uses that check to decide when to stop.",
+   "Finally, in code. The page's advice: for linear and logistic regression, use the exact solvers, such as lm and glm in R, or statsmodels in Python. Write a gradient descent loop to understand the mechanism, and use SGD-based fitters or a deep learning framework when the data or the model are large.",
+   "The code box follows that advice, in Python and in R. In Python, the first part is gradient descent by hand: it centres IFN gamma, starts a and b at 0 with an eta of 0.1, and for 200 steps computes the residuals, the two gradients, and the update, then prints the result next to the exact least-squares fit for comparison. The second part fits the logistic regression on IFN gamma, log 2 TMB and CAF by mini-batch SGD with log-loss, using scikit-learn's SGD classifier after standardising the features, with no penalty and a slowly decreasing learning rate, and prints the validation log-loss and AUC. A final comment shows how a neural network in PyTorch would use the Adam optimiser, with a learning rate of one thousandth.",
+   "The R version runs the same hand-written loop and compares it with lm. It then writes the negative log-likelihood of the logistic model and its gradient on the standardised features, minimises it with optim using the BFGS method, a general-purpose gradient-based optimiser, and compares the weights with glm, which uses IRLS.",
+   "That is the end of this lesson. The related lessons on linear regression, logistic regression, regularisation, train and test splits, and neural networks with backpropagation all build on this optimiser."
+  ]
+ },
+ "revision": {
+  "what": [
+   "Quick revision: gradient descent. It fits a model by repeating one loop: measure the error with a loss function, find the downhill direction from the gradient, take a small step, and repeat until the loss stops falling. The update is: theta becomes theta minus eta times the gradient of the loss, where eta is the learning rate.",
+   "On the study, a line predicting CD8 percent from centred IFN gamma starts at an MSE of 164.3; one step at an eta of 0.1 moves a and b to 1.87 and 2.37, and the minimum MSE is 33.5."
+  ],
+  "why": [
+   "Most models, such as logistic and Cox regression, lasso and neural networks, have no closed-form solution; Newton's method is too costly for millions of parameters; and grid search grows exponentially with the number of parameters. Gradient descent's cost grows only with the number of steps. With 100 values per parameter, a grid needs 10,000 evaluations for the line but 100 million for a four-parameter logistic model; gradient descent gets within 1 percent of the minimum in 13 steps."
+  ],
+  "where": [
+   "Every neural network, scVI, t-SNE and UMAP, Tangram, large penalised regressions and matrix factorisations. Not needed when a closed form exists or a small Newton fit will do, and not usable for discrete choices such as tree splits or cluster assignments."
+  ],
+  "how": [
+   {
+    "say": "Losses: MSE for measurements, log-loss for yes or no outcomes. Squared error lets a few large residuals dominate: the worst 5 percent of patients give half the MSE. Log-loss is minus the log of the probability given to what happened, so confident mistakes cost the most; minimising it is maximum likelihood.",
+    "at": "step 1"
+   },
+   {
+    "say": "The gradient is the slope of the loss for each parameter; it points uphill, so step the other way. Check a hand-written gradient against a numerical one.",
+    "at": "step 2"
+   },
+   {
+    "say": "The learning rate must stay below 2 over lambda max. Uncentred IFN gamma stretches the bowl into a narrow valley, with a curvature ratio of 478 instead of 3.3, so centre and standardise features. Too small a rate is slow; too large overshoots and diverges.",
+    "at": "step 3"
+   },
+   {
+    "say": "Mini-batches give more, cheaper, noisier updates: fast early, but they never settle unless the learning rate is decayed. At the same compute, single-patient updates lead after one epoch but end 18.26 above the minimum after 20, against 0.09 with a shrinking learning rate.",
+    "at": "step 4"
+   },
+   {
+    "say": "Momentum accumulates consistent directions; Adam also rescales each parameter's step, and is the default for neural networks.",
+    "at": "step 5"
+   },
+   {
+    "say": "On the response model, converged gradient descent matches the exact IRLS fit, with a validation AUC of 0.889 against 0.888. A lower training loss does not guarantee a lower validation loss. Early stopping uses the validation loss to decide when to stop.",
+    "at": "step 6"
+   }
+  ],
+  "pitfalls": [
+   "Main pitfalls: a learning rate too large, so the loss explodes; unscaled features, so progress zigzags; stopping before convergence; the noise of small batches; minimising training loss rather than checking validation; different answers from different seeds on non-convex losses; outliers dominating squared error; and treating the loss as if it were the evaluation metric."
+  ]
+ }
+}

@@ -1,0 +1,191 @@
+{
+ "explain": {
+  "what": [
+   "Neural networks and backpropagation. The page opens with a one-sentence definition: a neural network is a stack of logistic regressions. Each layer computes weighted sums of the previous layer's outputs, and then bends them with a non-linear function. Training adjusts every weight by backpropagation, which is an application of the chain rule from calculus. It reports how the loss, the measure of error, changes when each weight changes.",
+   "The running example is the same as on every page of this site: a simulated study of 180 lung cancer patients treated with an anti PD-1 immunotherapy. Only 63 of the 180, which is 35 percent, responded. For each patient there is a tumour biopsy, with gene expression, mutations and PD-L1 staining, plus basic clinical data. A further 120 patients from a third hospital are kept aside for validation. Because the data are simulated, the true rule behind response is known, so every model can be checked against it. Under the study card there is a panel to peek at the first 10 patients and what each column means; it is shown on screen.",
+   "The question for this page has three parts. What does a hidden layer add to logistic regression? How are its weights learned? And does it improve prediction of response on tabular patient data? Two tasks are used throughout. The first is a non-linear toy task: is a tumour immune-excluded, judged from its IFN gamma and CD8 values? The second is the real response task.",
+   "Chapter one: what is a neural network? The one-line summary on the page is: weighted sums, then a non-linear function, then repeat, and finally a sigmoid at the end. A neural network, also called a multilayer perceptron or MLP, is a function from measurements to a prediction, built from simple units called neurons. Each neuron computes a weighted sum of its inputs plus a bias, and then applies an activation function. A neuron with a sigmoid activation is exactly a logistic regression. Neurons are arranged in layers. The input layer holds the measurements, one or more hidden layers compute intermediate features, and the output layer returns the probability.",
+   "The diagram on the page shows a small trained network, titled one patient through a trained network. It has 3 inputs, 3 hidden ReLU neurons and 1 output, and it was trained on the 180 discovery patients with three inputs: the IFN gamma score, log 2 TMB and the CAF score. Its AUC on the 120 validation patients from Centre C is 0.867. A menu lets you pick one of three patients to follow the calculation: the patient with the highest predicted probability, a borderline patient, and an immune-desert non-responder.",
+   "Here is how to read the diagram, from left to right. On the left are the three inputs, standardised, with each patient's raw value written beside them. In the middle is the hidden layer: under each hidden neuron the page prints z, the weighted sum, and the neuron's output a, which is ReLU of z. On the right is the output neuron, with its own z and the probability p, which is the sigmoid of z. The width of each connecting line shows the size of its weight. Blue lines are negative weights and orange lines positive ones, and hovering over a line shows the weight. A note under the diagram explains that a hidden neuron is off when its z is zero or below: ReLU then outputs 0, and the neuron passes nothing on.",
+   "Next is a table of key terms, each tied to this example. A neuron, or unit, is a weighted sum of inputs plus a bias, passed through an activation function. The diagram network has 3 hidden neurons and 16 parameters in total. Weights and biases are the numbers the network learns; each weight scales one connection. In this network the largest absolute weight is 2.28. A layer is a group of neurons that read the same inputs: the input, hidden and output layers. Here that is input 3, then hidden 3, then output 1.",
+   "An activation function is the non-linear function applied to each weighted sum, such as ReLU, sigmoid or tanh. Here the hidden layer uses ReLU, where ReLU of z equals the maximum of 0 and z, and the output uses a sigmoid. The forward pass is computing the prediction from the inputs, layer by layer: left to right in the diagram. The loss is a number measuring how far predictions are from outcomes. Here it is binary cross-entropy, also called log-loss, and on the discovery set it is 0.381. Backpropagation computes the gradient of the loss with respect to every weight by the chain rule; it is worked through in chapter 4, step 4. Finally, an epoch is one pass through the training data, and the learning rate is the size of each weight update; both appear in chapter 4, step 5."
+  ],
+  "why": [
+   "Chapter two: why do we need it? The short answer on the page: logistic regression draws one straight boundary, and some structure needs a curved or multi-part boundary, or features that must themselves be learned.",
+   "A logistic regression gives each feature a constant effect on the log-odds. So its decision boundary is a straight line, or a flat plane in more dimensions. The page names three situations that call for more. First, non-monotonic or interacting effects: a class that occupies a band or an island in feature space cannot be separated by one line. Second, learned features: when the inputs are raw pixels, sequence letters, or thousands of correlated genes, the useful features are not known in advance, and hidden layers learn them. Third, a single framework across data types: the same training procedure applies to images, sequences and tables, which is why networks underlie most current biological foundation models.",
+   "The figure shows the first case on the study data. Immune-excluded tumours have intermediate IFN gamma and CD8 values: lower than inflamed tumours, but higher than immune deserts. So they form a band between the other two groups. In the figure, titled a band-shaped class, logistic regression versus a network, each dot is a discovery patient, coloured by whether the tumour is immune-excluded. That label comes from the pathology-style phenotype annotation. The background shading is the model's predicted probability of excluded, and the mean position of each phenotype is labelled on the plot. A menu switches between logistic regression, which is one neuron, and networks with 2 or 8 hidden neurons, and the page reports accuracy on both the discovery patients and the Centre C validation patients.",
+   "The result: logistic regression reaches 68 percent accuracy on Centre C. That is not above the 71 percent obtained by simply predicting other for every tumour, because a single line cannot cut out a band. A network with two hidden neurons reaches 92 percent, and one with eight reaches 91 percent.",
+   "A table then places networks among the other main approaches, comparing boundary shape, data needed, performance on tabular omics, and interpretability. Logistic regression draws a straight line or plane, needs little data, is a strong baseline on tabular omics, and is interpretable through odds ratios with confidence intervals. Trees, random forests and boosting draw many axis-aligned boxes, need a moderate amount of data, are often the best on tables, and have moderate interpretability, through importances and SHAP values.",
+   "A neural network draws a smooth, arbitrarily curved boundary, needs a large amount of data, is rarely better than boosting on small tables, and has low interpretability. Convolutional or transformer networks learn features of images or sequences, need very large amounts of data, are the standard for images and sequences, and also have low interpretability. In short, the more flexible the boundary, the more data it needs and the harder it is to read."
+  ],
+  "where": [
+   "Chapter three: where is it used? The summary on the page: neural networks are the standard when the inputs are images, sequences or very large collections of cells; on small tables they are one option among several. The page gives nine examples.",
+   "Digital pathology, reading H and E slides. Convolutional networks classify tumour regions, grade cancers, and predict molecular status from stained slides. The input is pixels, so there are no hand-made features to start from. Variant calling, with DeepVariant. A convolutional network looks at images of aligned reads and classifies each candidate site as reference, heterozygous or homozygous. Sequence to function, for splicing and regulation. SpliceAI, Enformer and related models predict splice sites or expression-related signals directly from DNA sequence, learning motifs in their first layers.",
+   "Protein structure, with AlphaFold. Deep, attention-based networks predict three-dimensional structure from sequence and alignments. Single-cell analysis, with autoencoders and scVI. A network compresses each cell's expression into a few latent dimensions and then reconstructs it; scVI uses this for batch correction, denoising and clustering. Cell annotation, by label transfer. Classifiers trained on annotated atlases assign cell types to new data, including network-based tools such as scANVI.",
+   "Foundation models, pretrained on millions of cells. Transformer networks pretrained on large cell collections are fine-tuned for annotation or perturbation prediction, although benchmarks of their benefit over simple baselines are mixed. Drug discovery, for molecular property prediction. Graph networks over atoms and bonds predict the activity and toxicity of compounds. And finally, inside this page: response from a biomarker table. A small network on IFN gamma, TMB, CAF and four further measurements. As the comparison that follows shows, this is the case where a network is rarely worth its cost.",
+   "The comparison on this cohort. The true response rule is linear in three measurements, so a flexible model has nothing extra to find. Networks with one hidden layer were trained on the 180 discovery patients, for 200 epochs, with 5 random initialisations each, and evaluated on Centre C. AUC is given as the mean, with the range over initialisations. Two feature sets are compared: the 3 true features, and 7 features, which add PD-L1, CD8, proliferation and age.",
+   "Logistic regression scores an AUC of 0.888 with both the 3 true features and the 7 features. A network with 4 hidden neurons scores 0.879 on 3 features, ranging from 0.871 to 0.887, and 0.879 on 7 features, ranging from 0.836 to 0.910. A network with 16 hidden neurons scores 0.879 on 3 features, ranging from 0.871 to 0.886, and 0.865 on 7 features, ranging from 0.839 to 0.881.",
+   "The page draws the conclusion under the heading when not to use one. On this cohort the best network mean, 0.879, does not exceed the logistic regression, at 0.888. And the networks vary from one initialisation to the next: single runs range from 0.836 to 0.910, so one run can land above or below the logistic regression. For a table with a few hundred patients and tens to thousands of measurements, a penalised logistic regression or boosted trees are usually as accurate, faster to tune, and easier to interpret and validate. A network earns its cost when there are many thousands of samples or cells, raw images or sequences, or a task such as reconstruction or embedding that other tools do not cover."
+  ],
+  "how": [
+   {
+    "say": "Chapter four: how it works. This chapter goes in six steps: one neuron, a hidden layer, activation functions, backpropagation on a worked example, training live in a lab, and overfitting.",
+    "at": ".ch-sub"
+   },
+   {
+    "say": "Step 1: one neuron is a logistic regression. A neuron with two inputs computes z equals w 1 times x 1, plus w 2 times x 2, plus b. Here x 1 and x 2 are the inputs, w 1 and w 2 their weights, and b the bias. The neuron then outputs sigma of z, the sigmoid, which is 1 divided by 1 plus e to the power minus z. That squeezes any number into a probability between 0 and 1. With the inputs IFN gamma and log 2 CD8, each standardised, the two weights and the bias position a boundary. The line where p equals 0.5 is exactly where z equals 0, and it is always straight. Moving the weights only moves and turns that line.",
+    "at": "step 1"
+   },
+   {
+    "say": "The figure, a single neuron on the excluded-tumour task, has three sliders, for w 1, w 2 and the bias b. The background shading is the predicted probability of immune-excluded, and the solid line is where p equals 0.5, labelled one neuron, one straight boundary. Dragging the sliders moves that line, and a Fit button sets the weights to the logistic regression solution, which is the best single neuron. The fitted single neuron reaches about 73 percent accuracy on the discovery patients, and other weights for a straight boundary do no better in practice, while 68 percent of tumours are other. So the limit comes from the straight boundary, not from poor fitting.",
+    "at": "step 1"
+   },
+   {
+    "say": "Step 2: a hidden layer combines several boundaries. A hidden layer contains several neurons that each see the same inputs, and each has its own boundary, where its z equals 0. The output neuron takes a weighted sum of the hidden outputs and applies a sigmoid, so it can place probability where several hidden neurons agree. Two lines can bound a band, and more lines give smoother shapes. The networks in this figure were trained for 500 epochs with a fixed random seed.",
+    "at": "step 2"
+   },
+   {
+    "say": "In the figure, titled number of hidden neurons, a slider selects among networks trained with 1, 2, 3, 4 and 8 hidden ReLU neurons. Each hidden neuron's boundary is drawn as a dashed line, and the shading is the output probability of the whole network. Readouts show the number of parameters, the accuracy on discovery and Centre C, and the Centre C log-loss.",
+    "at": "step 2"
+   },
+   {
+    "say": "With one hidden neuron, the network is still a monotonic function of one weighted sum, so it has a single boundary. Its Centre C accuracy is 60 percent, below the 71 percent obtained by always predicting other. Two neurons give a band, and 92 percent. Further neurons add little here, 91 percent with eight, because the band is already captured. Extra capacity only matters for more complicated shapes.",
+    "at": "step 2"
+   },
+   {
+    "say": "Step 3: activation functions supply the bend. Without an activation function, every layer is just a weighted sum, and a weighted sum of weighted sums is again a weighted sum. So the whole network would collapse to one neuron. A non-linear activation prevents this. The page lists three common choices. ReLU is the maximum of 0 and z: zero for negative z, and equal to z for positive z. It is cheap, and its slope is 1 wherever it is active; it is the default for hidden layers. The sigmoid, 1 divided by 1 plus e to the power minus z, maps to the range 0 to 1, and is used at the output of a binary classifier. It is flat when z is large in absolute value. And tanh is a sigmoid rescaled to run from minus 1 to 1, centred at 0.",
+    "at": "step 3"
+   },
+   {
+    "say": "The figure plots these three activation functions and their slopes against z, the weighted sum, from minus 6 to 6. Solid lines are the activations, and dashed lines are their slopes, written a prime of z, which is the quantity backpropagation multiplies by. You can drag a marker along z to read the values. Labels on the plot point out the key facts. The ReLU slope is 0 for negative z, where the unit is off, and 1 for positive z. The sigmoid slope never exceeds 0.25, and is near 0 once z is beyond 4 in either direction. The tanh slope reaches up to 1, but tanh is also flat in the tails.",
+    "at": "step 3"
+   },
+   {
+    "say": "The page then shows why stacking needs a non-linearity, using the two-neuron network of step 4 with identity activations, meaning no bend at all. Its output is v 1 times the first hidden neuron's weighted sum, plus v 2 times the second neuron's weighted sum, plus a bias c. Multiplying this out gives 0.78 times x 1, minus 1.04 times x 2, plus 0.02. That is one neuron, with a straight boundary: the extra layer added nothing.",
+    "at": "step 3"
+   },
+   {
+    "say": "Check yourself. A network has 10 sigmoid layers. From the slope factors alone, by how much can the gradient shrink at most? The answer: each layer multiplies the gradient by a sigmoid slope of at most 0.25. After 10 layers, the factor is at most 0.25 to the power 10, which is 9.5 times 10 to the power minus 7, less than one millionth. So early layers receive almost no learning signal. This is called vanishing gradients. A ReLU unit that is active has slope 1 and does not shrink the signal, which is one reason ReLU is the usual hidden activation.",
+    "at": "step 3"
+   },
+   {
+    "say": "Step 4: backpropagation, the chain rule, worked on one patient. Training needs the gradient: how much the loss L changes if each weight changes slightly. The loss depends on a weight through a chain of steps: the weight, then z, then the activation, then the next z, and so on, then p, then L. So the derivative is the product of the derivatives along the chain. That is the chain rule. Backpropagation computes these products from the output backwards, reusing each partial result, so the whole calculation costs about the same as one forward pass.",
+    "at": "step 4"
+   },
+   {
+    "say": "The worked example uses a network with 2 inputs, standardised IFN gamma and CAF score, 2 ReLU hidden neurons and a sigmoid output. The weights are illustrative round numbers, not fitted. The patient is P160, a responder, so the outcome y equals 1. Their standardised inputs are 0.90 for IFN gamma and minus 0.35 for CAF. The figure is a computation graph with a step slider and a Next step button that walks through seven stages: the inputs; the forward pass through the hidden layer; the output and loss; then three backward stages, the error at the output, the output weights and hidden neurons, and the first-layer weights; and finally the update. Numbers on the nodes are values. Numbers on the lines are weights during the forward steps, and gradients of the loss with respect to each weight during the backward steps, when an arrow notes that gradients flow backwards. Readouts show the loss before and after the update, and the backpropagation gradient next to a numerical check.",
+    "at": "step 4"
+   },
+   {
+    "say": "Now the numbers behind the figure, starting with the forward pass. For the first hidden neuron, z 1 equals 0.90 times 0.90, minus 0.50 times minus 0.35, plus 0.10, which is 1.08. ReLU leaves a positive number unchanged, so h 1, its output, is 1.08. For the second hidden neuron, z 2 equals 0.30 times 0.90, plus 0.70 times minus 0.35, plus 0.20, which is 0.23, so h 2 is 0.23. The output neuron computes z o equals 1.10 times 1.08, minus 0.70 times 0.23, plus 0.05, which is 1.08. The sigmoid of that gives p equals 0.747, the predicted probability of response. The loss for a responder is minus the natural log of p, which is 0.291.",
+    "at": "step 4"
+   },
+   {
+    "say": "Then the backward pass, one factor per arrow. First, the error at the output. For a sigmoid output with cross-entropy loss, the derivative of the loss with respect to z o simplifies to p minus y: 0.747 minus 1, which is minus 0.253. Next, the output weight v 1: its gradient is that error times h 1, so minus 0.253 times 1.08, which is minus 0.274. Then the hidden output h 1: its gradient is the error times v 1, so minus 0.253 times 1.10, which is minus 0.278. Through the ReLU: its slope is 1 because z 1 is positive, so the gradient with respect to z 1 is minus 0.278 times 1, still minus 0.278. And finally the first-layer weight w 1 1, which connects input 1 to hidden neuron 1: its gradient is minus 0.278 times x 1, 0.90, which is minus 0.251.",
+    "at": "step 4"
+   },
+   {
+    "say": "A weight is moved against its gradient, by the learning rate times the gradient. With a learning rate of 0.5, w 1 1 becomes 0.90 minus 0.5 times minus 0.251, which is 1.025. The gradient is negative, so increasing this weight lowers the loss. After all the weights are updated, the loss for this patient falls from 0.291 to 0.151. A finite-difference check, which changes w 1 1 by plus or minus 10 to the power minus 6 and recomputes L, gives minus 0.251, matching the backpropagation value of minus 0.251. Both hidden neurons are active for this patient. But a ReLU that is off has a slope of 0, so every weight feeding into it receives zero gradient from that patient.",
+    "at": "step 4"
+   },
+   {
+    "say": "Step 5: training live, the lab. Training repeats one cycle: forward pass, loss, backpropagation, and an update of all weights. The weights are updated on small random batches of patients, which is mini-batch gradient descent, here with the Adam update rule. One pass through all 180 discovery patients is an epoch. The suggestion is to start with the non-linear toy task and then switch to the real response task. Loss curves show the discovery patients and the 120 Centre C patients, and a dashed line shows the logistic regression on the same two inputs.",
+    "at": "step 5"
+   },
+   {
+    "say": "The lab figure has two panels. On the left is the network's output over the plane of the two inputs, shown as shading. Filled dots are the discovery patients used for training, and rings are the Centre C patients. On the right is the log-loss per epoch, where lower is better, with one curve for the discovery patients and one for Centre C, against the dashed logistic regression line. Controls choose the task, the number of neurons per hidden layer from 1 to 16, one or two hidden layers, the activation, and the learning rate. You press Play to train, or step 10 epochs at a time, and changing any setting rebuilds the network from a fresh initialisation. Readouts show the epoch, the number of parameters, the losses, and Centre C accuracy and AUC next to the logistic regression.",
+    "at": "step 5"
+   },
+   {
+    "say": "A table suggests comparisons, with what you see and what it means. First, on the toy task, go from 1 to 2 hidden neurons. Centre C accuracy goes from 60 to 92 percent. One hidden neuron is still one boundary; a second allows a band. Capacity must match the shape of the problem. Second, switch to the response task and train 8 neurons. The Centre C AUC is 0.857, against 0.872 for logistic regression, and the network's curve does not go below the dashed line. When the truth is linear, a flexible model has nothing extra to learn; at best it matches the straight boundary.",
+    "at": "step 5"
+   },
+   {
+    "say": "Third, the learning rate, at 0.002, then 0.02, then 1, on the toy task for 150 epochs. The discovery log-loss goes from 0.290 to 0.097 to 0.106. And the number of epochs in which the loss rose goes from 0 to 36 to 68, out of 150. Step size controls training: a small step is slow, and a large step gives no further gain and can make the loss rise from one epoch to the next. Fourth, the activation, ReLU then tanh then sigmoid, on the toy task for 150 epochs. The discovery log-loss is 0.097, 0.099 and 0.095. On a network this shallow, the activations behave alike; differences show mainly in deep networks, where sigmoid and tanh shrink gradients, as in step 3.",
+    "at": "step 5"
+   },
+   {
+    "say": "Fifth, new initialisations: the toy task with 4 neurons over 5 seeds. Centre C accuracy ranges from 91 to 92 percent. Random starting weights change the result, so report the spread over several initialisations, not one run. A note under the table adds a caution. Centre C is displayed in the lab only to show generalisation. Adjusting settings while watching it makes any final Centre C result optimistic. Step 6 instead uses a separate monitoring set to decide when to stop.",
+    "at": "step 5"
+   },
+   {
+    "say": "Step 6: overfitting, dropout and early stopping. A network has many weights, 1345 in the one used here, so with few patients it can fit noise. The page gives three standard controls. Early stopping: track the loss on a monitoring set that is not used for weight updates, and keep the weights from its minimum. Dropout: during training, each hidden neuron is switched off at random, with probability q, on every update, so no neuron can depend on specific others. All neurons are used at prediction time. And weight decay, or L2: a penalty on the size of the weights, as in ridge regression.",
+    "at": "step 6"
+   },
+   {
+    "say": "The set-up uses 7 measurements: IFN gamma, log 2 TMB, CAF, PD-L1, CD8, proliferation and age. The network has two hidden layers of 32 neurons, and it is trained on only 50 discovery patients. The remaining 130 discovery patients form the monitoring set. Centre C is used once, for the final read-out. The figure plots log-loss against epoch, over 300 epochs, as two solid lines: one for the training patients and one for the monitoring patients. A vertical line marks the epoch with the lowest monitoring loss, where early stopping would halt. A menu switches between the four regularisation settings, and labels give the training and monitoring loss at epoch 300.",
+    "at": "step 6"
+   },
+   {
+    "say": "A table summarises the four settings, giving the best epoch, the monitoring loss at its best and at the end, and the Centre C AUC when stopped at the best epoch and at the end. No regularisation: best epoch 24, monitoring loss 0.518 at best and 1.418 at the end, Centre C AUC 0.826 at best and 0.786 at the end. Dropout 0.3: best epoch 42, monitoring loss 0.514 then 0.837, AUC 0.817 then 0.818. Dropout 0.5: best epoch 57, monitoring loss 0.500 then 0.631, AUC 0.813 then 0.824. L2 weight decay 0.01: best epoch 27, monitoring loss 0.513 then 0.948, AUC 0.828 then 0.805.",
+    "at": "step 6"
+   },
+   {
+    "say": "What does this show? Without regularisation, the training loss keeps falling, to 0.03 at epoch 300, while the monitoring loss reaches its minimum at epoch 24, at 0.52, and then rises to 1.42. The network has started to fit noise in the 50 patients. Dropout and weight decay reduce that rise: final monitoring losses of 0.84, 0.63 and 0.95, against 1.42. The Centre C AUC at epoch 300 is 0.786 without regularisation, and 0.805 to 0.824 with it. Stopped at the best monitoring epoch, all four settings give 0.813 to 0.828. These numbers come from one seed and one small sample, so differences at the second decimal or below should not be read as a ranking. And early stopping needs a monitoring set separate from the final test data; stopping on Centre C would make its AUC optimistic.",
+    "at": "step 6"
+   }
+  ],
+  "pitfalls": [
+   "Chapter five: pitfalls. For each common problem, the page gives the symptom that gives it away, why it happens, and how to address it. There are seven.",
+   "One: the symptom is that the loss barely falls. The cause is unscaled inputs. PD-L1 runs from 0 to 100, while IFN gamma spans only a few units, so some weights need far larger steps than others. Training the same 7-feature network for 150 epochs gives a discovery log-loss of 0.428 on raw inputs, and 0.205 on standardised ones. The fix: standardise every input, using the training-set means and standard deviations.",
+   "Two: results change between runs. The cause is random initialisation: the starting weights are random. On the 7-feature task, the validation AUC of a 16-neuron network ranged from 0.839 to 0.881 across 5 seeds. The fix: fix and report the seeds, repeat training several times, and report the spread, or average several networks.",
+   "Three: the training loss falls while the monitoring loss rises. That is overfitting. With 50 training patients, the unregularised network reached a training loss of 0.03 and a monitoring loss of 1.42 at epoch 300, when its best monitoring loss had been 0.52. The fix: early stopping, dropout, weight decay, a smaller network, more data, or a simpler model.",
+   "Four: early layers do not learn. The causes are vanishing gradients and dead ReLU units. Sigmoid or tanh layers shrink the gradient at every layer: by up to a factor of 9.5 times 10 to the power minus 7 over 10 sigmoid layers. A ReLU unit outputs 0, and passes no gradient, for any patient whose input to it is negative. A dead unit is one for which this holds for every patient, so it never learns again. Being off for some patients is normal: in the diagram network from chapter one, 46 percent of patient and hidden-neuron pairs are off, yet 0 of the 3 hidden neurons are dead. The fix: ReLU-type activations, sensible initialisation, and normalisation layers and residual connections in deep networks.",
+   "Five: an optimistic test result. The cause is tuning on the test data. Choosing the number of epochs, layers or the learning rate by watching the final test set makes the reported performance optimistic, as with any model selection. The fix: tune on a monitoring split or by nested cross-validation, and then evaluate once on untouched patients, such as a new centre.",
+   "Six: probabilities that are confident but wrong. The cause is poor calibration: overfitted networks produce extreme probabilities. At epoch 300, the unregularised network has a Centre C log-loss of 1.264, against 0.494 at its best monitoring epoch, while its AUC is 0.786 against 0.826. So the log-loss degrades far more than the AUC: the ranking of patients barely changes, but the probabilities become badly overconfident. The fix: check calibration curves, and recalibrate if the probabilities will be used.",
+   "Seven: the weights cannot be read. There are no odds ratios. A hidden-layer weight is not a log odds ratio, because its effect depends on the other neurons and on the activation. The fix: use post-hoc tools, such as permutation importance or SHAP, with their own caveats, or choose a model whose coefficients can be reported if interpretation is the goal."
+  ],
+  "recap": [
+   "Chapter six: the recap. Here are the key points of this lesson.",
+   "A neuron is a weighted sum followed by an activation; with a sigmoid, it is a logistic regression. A network stacks layers of such neurons. Hidden layers let the model draw several boundaries and combine them: one hidden neuron still gives a single boundary, but two can bound a band. A non-linear activation, such as ReLU, tanh or sigmoid, is essential; without it, every stack of layers collapses to one weighted sum.",
+   "Backpropagation applies the chain rule from the output backwards: each weight's gradient is the product of the local derivatives along its path to the loss. Training repeats the forward pass, the loss, backpropagation, and a small step against the gradient, over many epochs and mini-batches. The learning rate, the initialisation and the scaling of the inputs all matter.",
+   "Overfitting is controlled by early stopping on a separate monitoring set, dropout, weight decay, and smaller networks. On tabular omics, the gain over penalised logistic regression or boosted trees is usually small: on this cohort, the best mean network AUC over random initialisations was 0.879, against 0.888 for logistic regression. Networks pay off with images, sequences and very large samples. And always report results over several random initialisations, tune on data separate from the final test set, and check calibration.",
+   "Finally, the page shows the ideas in code, in Python and in R. scikit-learn's MLPClassifier is sufficient for small tabular networks, while PyTorch or Keras are used for images, sequences and custom architectures; in all of them, gradients are computed automatically, so backpropagation is built in. The Python example uses the 7 measurements, with TMB on a log 2 scale. Over 5 seeds, it builds a pipeline that standardises the inputs and fits an MLPClassifier with one hidden layer of 16 neurons, an L2 penalty, and early stopping on an internal 20 percent split. It prints the mean and range of the test AUC, and then fits a logistic regression as the baseline to beat.",
+   "The Python example ends with the same network in PyTorch, to show the training loop itself: a linear layer to 16 neurons, a ReLU, dropout of 0.3, and a linear output, trained with the Adam optimiser and weight decay for 200 epochs. In each epoch it computes the binary cross-entropy loss, calls backward, which is backpropagation, and takes an optimiser step. The R version standardises the inputs with training-set means and standard deviations, fits a one-hidden-layer network of 16 neurons with weight decay using the nnet package over 5 seeds, reports the mean, minimum and maximum AUC with pROC, and compares it with a glm logistic regression baseline. A closing comment notes that larger or deeper networks, in the keras or torch packages, follow the same fit-and-validate pattern.",
+   "That is the end of this lesson on neural networks and backpropagation."
+  ]
+ },
+ "revision": {
+  "what": [
+   "Quick revision: neural networks and backpropagation. A neuron computes a weighted sum of its inputs plus a bias, then applies an activation function. With a sigmoid, one neuron is exactly a logistic regression. A network stacks layers: inputs, one or more hidden layers that compute intermediate features, and an output that returns the probability. The loss here is log-loss, or binary cross-entropy.",
+   "Backpropagation computes the gradient of the loss with respect to every weight by the chain rule, working from the output backwards. Training repeats forward pass, loss, backpropagation and a weight update; one pass through the data is an epoch, and the learning rate sets the size of each update."
+  ],
+  "why": [
+   "Logistic regression draws one straight boundary. Immune-excluded tumours form a band between inflamed tumours and deserts, so logistic regression reaches only 68 percent on Centre C, below the 71 percent baseline, while two hidden neurons reach 92 percent. Networks also learn features from raw pixels and sequences."
+  ],
+  "where": [
+   "Networks are the standard for images, sequences and huge cell collections: pathology slides, DeepVariant, SpliceAI, AlphaFold, scVI and foundation models. On this small table, where the truth is linear, the best network mean AUC is 0.879 against 0.888 for logistic regression.",
+   "When not to use one: with a few hundred patients and a table of measurements, penalised logistic regression or boosted trees are usually as accurate, faster to tune and easier to interpret. Networks also vary between initialisations: single runs ranged from 0.836 to 0.910."
+  ],
+  "how": [
+   {
+    "say": "One neuron has one straight boundary, where z equals 0.",
+    "at": "step 1"
+   },
+   {
+    "say": "A hidden layer combines several boundaries: one hidden neuron is still one boundary, two can bound a band.",
+    "at": "step 2"
+   },
+   {
+    "say": "Without a non-linear activation, all layers collapse to one weighted sum. ReLU is the default hidden activation; sigmoid slopes are at most 0.25, so deep sigmoid stacks suffer vanishing gradients.",
+    "at": "step 3"
+   },
+   {
+    "say": "Backpropagation applies the chain rule from the output backwards; each weight's gradient is the product of local derivatives along its path. For a sigmoid output with log-loss, the error at the output is simply p minus y. Each weight then moves against its gradient, and in the worked example one update lowers the patient's loss from 0.291 to 0.151.",
+    "at": "step 4"
+   },
+   {
+    "say": "Training cycles through forward pass, loss, backpropagation and update, over mini-batches and epochs. Too large a learning rate makes the loss rise; random initialisation changes results.",
+    "at": "step 5"
+   },
+   {
+    "say": "A network with 1345 weights trained on 50 patients overfits: training loss keeps falling while monitoring loss bottoms out at epoch 24 and then rises. Control this with early stopping on a separate monitoring set, dropout and weight decay, and never stop or tune on the final test set.",
+    "at": "step 6"
+   }
+  ],
+  "pitfalls": [
+   "The pitfalls: unscaled inputs, so standardise; run-to-run variation, so report several seeds; overfitting; vanishing gradients and dead ReLU units; tuning on the test set; overconfident, poorly calibrated probabilities; and weights that cannot be read as odds ratios.",
+   "Two numbers to remember: over 10 sigmoid layers the gradient can shrink by a factor of 9.5 times 10 to the power minus 7; and an overfitted network's Centre C log-loss worsens from 0.494 to 1.264 while its AUC only drops from 0.826 to 0.786, so check calibration, not just AUC."
+  ]
+ }
+}

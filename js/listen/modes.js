@@ -3,11 +3,12 @@
 // so the player (player.js) never needs to know where the words came from.
 //
 //   read      Read Aloud: walks the lesson's own DOM (works for every lesson, no extra files).
-//   explain   Explain: a conversational teaching script, stored in js/narration/<dir>/<id>.js.
+//   explain   Explain: a teaching script that follows the lesson arc, stored in narration/<dir>/<id>.json.
 //   revision  Quick Revision: a condensed, high-yield summary, stored in the same file.
+// Scripted modes may also have recorded audio (narration/<dir>/<id>.<mode>.mp3, made by scripts/build_narration_audio.py);
+// narration/index.json lists which lessons have scripts, which have audio, and the paragraph timings in the audio.
 import { speakable, sentence } from './speech.js';
 import { ARC } from '../lib/lesson.js';
-import { NARRATION } from '../narration/index.js';
 
 export const MODES = [
   ['read', 'Read aloud'],
@@ -116,29 +117,62 @@ function readAloud(main) {
 // ---------------------------------------------------------------------------------------------------------------
 const arcLabel = (key) => (ARC.find(([k]) => k === key) || [key, key])[1];
 
-/** Which scripted modes exist for this lesson (no network request: read from js/narration/index.js). */
-export const scriptedModes = (dir, id) => NARRATION[`${dir}/${id}`] || [];
-
-const loaded = new Map();
-async function loadScript(dir, id) {
-  const k = `${dir}/${id}`;
-  if (!loaded.has(k)) loaded.set(k, import(`../narration/${dir}/${id}.js`).then((m) => m.default));
-  return loaded.get(k);
+let indexP = null;
+/** narration/index.json (one request per visit; a missing or broken file just means "no scripts"). */
+export function narrationIndex() {
+  if (!indexP) indexP = fetch('narration/index.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  return indexP;
 }
 
-function scripted(main, script) {
-  // script = { what: ['paragraph', …], why: […], … } in arc order; a chapter may be omitted
-  return Object.entries(script).map(([key, paras]) => {
-    const el = main.querySelector('#ch-' + key) || main;
+/** Scripted modes available for a lesson: e.g. ['explain', 'revision']. */
+export async function scriptedModes(dir, id) {
+  const e = (await narrationIndex())[`${dir}/${id}`];
+  return e ? Object.keys(e.modes || {}) : [];
+}
+
+const scripts = new Map();
+const loadScript = (dir, id) => {
+  const k = `${dir}/${id}`;
+  if (!scripts.has(k)) scripts.set(k, fetch(`narration/${k}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null));
+  return scripts.get(k);
+};
+
+/** "step 3" → the third rung of the chapter; anything else is a CSS selector inside the chapter. */
+function resolveAt(sec, at) {
+  if (!at || sec === document.querySelector('#main')) return null;
+  const m = /^step\s+(\d+)$/i.exec(at);
+  if (m) return sec.querySelectorAll('.rung')[+m[1] - 1] || null;
+  try { return sec.querySelector(at); } catch (e) { return null; }
+}
+
+function scripted(main, script, audio) {
+  // script = { what: [paragraph, …], why: […], … } in arc order; a paragraph is a string or { say, at }
+  return Object.entries(script).map(([key, paras], ci) => {
+    const sec = main.querySelector('#ch-' + key) || main;
     const list = Array.isArray(paras) ? paras : [paras];
-    return { key, label: arcLabel(key), el, segments: () => list.map((p) => ({ el, text: sentence(speakable(p)) })) };
+    const times = audio && audio.chapters && audio.chapters[ci] && audio.chapters[ci].key === key ? audio.chapters[ci].paras : null;
+    return {
+      key, label: arcLabel(key), el: sec,
+      segments: () => list.map((p, j) => {
+        const say = typeof p === 'string' ? p : p.say;
+        const seg = { el: resolveAt(sec, p && p.at) || sec, text: sentence(speakable(say)) };
+        if (times && times[j]) [seg.t0, seg.t1] = times[j];
+        return seg;
+      }),
+    };
   });
 }
 
-/** Chapters for a mode, or [] if this lesson has no narration for it. */
+/** Chapters for a mode, or [] if this lesson has no narration for it. For recorded modes, the array carries
+ *  `.audio` (the MP3 path) and each segment carries its start / end time in seconds. */
 export async function chaptersFor(mode, main, dir, id) {
   if (mode === 'read') return readAloud(main);
-  if (!scriptedModes(dir, id).includes(mode)) return [];
+  const entry = (await narrationIndex())[`${dir}/${id}`];
+  const m = entry && entry.modes && entry.modes[mode];
+  if (!m) return [];
   const s = await loadScript(dir, id);
-  return s && s[mode] ? scripted(main, s[mode]) : [];
+  if (!s || !s[mode]) return [];
+  const chs = scripted(main, s[mode], m.audio ? m : null);
+  if (m.audio && chs.every((c) => c.segments().every((g) => g.t0 != null))) chs.audio = m.audio;
+  return chs;
 }

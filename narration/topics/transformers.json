@@ -1,0 +1,236 @@
+{
+ "explain": {
+  "what": [
+   "Embeddings, attention and transformers. This lesson is about two ideas and the architecture built from them. The first idea is a way to represent genes, cells and patients as lists of numbers, chosen so that similar things sit close together. The second is a mechanism called attention, which lets each item update its numbers using the other items that are present. Stack these parts, train them to fill in hidden values, and you have the transformer: the architecture behind single-cell foundation models.",
+   "As on every page, the study card describes the running example. It is a simulated study of 180 lung cancer patients treated with an anti PD-1 immunotherapy, of whom only 63, or 35 percent, responded. Each patient has a tumour biopsy, with gene expression, mutations and PD-L1 staining, plus basic clinical data. A further 120 patients from a third hospital are kept aside for validation. Because the data are simulated, the true rule behind response is known, and every model can be checked against it. A panel below the card lets you peek at the first 10 patients and what each column means; the What is machine learning lesson describes those columns in full.",
+   "The question for this page is: how can genes, cells and patients be turned into vectors that capture biology, and how does attention combine them so that a model trained on unlabelled data helps when few labels are available?",
+   "One note on the data before starting. This page uses two data sources. Chapters 1 to 4, which means steps 1 to 5 of the how-it-works chapter, use a toy single-cell corpus of 400 simulated cells. These cells reuse the study's biological programmes: the IFN gamma response, stroma or CAF, proliferation, and myeloid. Step 6 returns to the patient cohort, with validation on Centre C.",
+   "Now, chapter one: what are embeddings, attention and transformers? The one-line summary on the page is: vectors that place similar items close together, plus a rule that lets items borrow information from each other. Three ideas build on each other, so let us take them in order.",
+   "First, an embedding. An embedding is a vector, meaning a short list of numbers, assigned to each item, such as a gene, a cell or a patient. The numbers are chosen, usually by training, so that items with similar behaviour receive similar vectors. Similarity is then measured either by the distance between two vectors or by the angle between them. The angle-based measure is called cosine similarity, and it appears throughout this lesson.",
+   "Second, attention. Attention is an operation on a set of vectors. Each item compares itself with every other item, converts those comparisons into weights that sum to 1, and replaces its own vector with a weighted average of the others' contributions. The important part is that the model learns what to compare. So the same gene can attend to different partners in different cells, depending on which other genes are present.",
+   "Third, the transformer. A transformer stacks attention layers with small networks that act on each item separately. It is usually trained by self-supervised pretraining: parts of the input are hidden, which is called masking, and the model must predict them. Because the hidden values come from the data themselves, this needs no labels.",
+   "A diagram titled From a cell to contextual vectors follows one T cell from the toy corpus through these parts. It has four panels, read from left to right. Panel one, tokens, lists the first 6 genes detected in the cell, each with a coloured dot for its programme; this cell starts with the housekeeping genes RPL13A and B2M. Panel two, the embedding, shows each gene's vector as a pair of numbers, its position on a two-dimensional map. Panel three, attention mixes tokens, draws a straight line for each gene carrying its own vector across, plus curves that link genes of the same programme, showing where information is shared. Panel four, output uses, lists three things the final vectors are used for: masked-gene prediction, which predicts the hidden genes; a cell vector, the mean of the token vectors; and task heads, which predict things like cell type or response.",
+   "Next comes a table of key terms, each tied to where it appears on the page. A token is one input item. For a cell, a token is a detected gene, and some models also attach the gene's expression level or rank. In the example cell, the tokens begin RPL13A, B2M, and so on. An embedding is the learned vector for a token. All tokens of the same gene share one vector, so the embedding is really a lookup table. In this page, RPL13A has the vector minus 0.40 and 0.14: just 2 numbers, rescaled as in the diagram.",
+   "Query, key and value are three vectors derived from each token. A query is matched against every key, and the strength of each match weights the corresponding value; this is worked through in step 2. An attention head is one set of query, key and value. Several heads run in parallel and can learn different relationships; that is step 3. A transformer block is multi-head attention plus a small feed-forward network, each with a residual connection and normalisation, and blocks are stacked; that is step 4. And masked pretraining means hiding some tokens and training the model to predict them from the rest. No labels are needed, so very large unlabelled collections can be used; that is step 5."
+  ],
+  "why": [
+   "Chapter two: why do we need them? The short answer on the page: tables of numbers treat every gene as an unrelated column. Embeddings and attention supply the missing notion of relatedness and context.",
+   "A conventional model sees a patient or a cell as a row of columns, and that has three limitations. The first is that there is no notion of similarity between features. Consider a one-hot encoding of a gene: a vector with a single 1 in that gene's position and zeros everywhere else. Under one-hot encoding, every pair of genes is equally unrelated. The cosine similarity between CD8A and GZMB, two genes of the same cytotoxic programme, is exactly 0, the same as between CD8A and the collagen gene COL1A1. A learned embedding, by contrast, can place CD8A near GZMB.",
+   "The second limitation is fixed-width input. A table needs the same columns for every sample. But cells express different genes, studies measure different gene panels, and a set of detected genes has no natural order. The third limitation is the lack of context. A fixed weight for a gene ignores which other genes are present. CD274, the gene for PD-L1, means something different in a cell that also expresses IFN gamma response genes than it does in a quiescent tumour cell.",
+   "A figure makes the first limitation visible. It compares one-hot vectors with learned embeddings by showing the cosine similarity between all pairs of genes. There are two square grids side by side, each with the 24 genes of the toy corpus along the rows and the same genes in the same order along the columns. Each small square in a grid is the cosine similarity between one pair of genes, and colour bars along the edges mark which programme each gene belongs to. The left grid, for one-hot vectors, is blank except for the diagonal, because each gene is similar only to itself. The right grid uses embedding vectors learned by masked pretraining on the 400 toy cells, the training described in step 5. Here, blocks of high similarity appear along the diagonal, one block per programme. Hovering over a square shows the pair and its value.",
+   "The page quantifies what the right grid shows. Among the 20 programme genes, the mean cosine similarity is 0.92 within a programme, and minus 0.31 between programmes. The vectors were never told what the programmes are. The grouping emerges purely from which genes occur together in the same cells. The housekeeping genes occur in every cell type, so they carry no programme information.",
+   "A worked example, titled the same gene in two contexts, makes the third limitation concrete. CD274 is detected in 30 percent of the toy cells: in T cells, as part of the IFN gamma response, and also in macrophages. A fixed column cannot represent the fact that CD274 co-occurs with CXCL9 in one cell type, and with the macrophage marker CD68 in another. An attention layer can. The vector for CD274 is updated using whichever neighbours are present in that cell, which is exactly the mechanism of step 2."
+  ],
+  "where": [
+   "Chapter three: where are they used? Wherever the input is a set or a sequence of items with relationships among them, and unlabelled data are plentiful. The page gives nine examples.",
+   "Single-cell: foundation models for cells. Geneformer ranks the genes by expression within each cell and masks some of them. scGPT combines gene tokens with binned expression values. Both are pretrained on millions of cells and are used to embed new cells. The page points to the lesson on single-cell foundation models for what these models do, and do not, improve over simple baselines. Proteins: protein language models. Amino acids are the tokens, and masked pretraining on protein sequence databases yields embeddings used to predict structure, variant effects and function. The examples given are ESM-2, with ESMFold for structure.",
+   "Genomics: DNA sequence to function. Models such as Enformer place attention layers over long DNA windows, so that a promoter can use information from distant enhancers. Pathology: vision transformers on slides. Here image patches are the tokens. Slide-level models attend over thousands of tiles, and the resulting embeddings are used to predict molecular status or outcome. Spatial omics: cells as tokens. A cell, its neighbours, or a whole spatial niche can be a token, so attention integrates the local tissue context.",
+   "Embeddings alone: cell and patient maps. Not every use needs attention. PCA, scVI and similar methods produce embeddings that are used for clustering, annotation, data integration and nearest-neighbour search; the PCA and t-SNE and UMAP lessons cover these. Clinical text: language models for reports. Pathology reports and clinical notes are processed by transformers, for example to extract diagnoses or to match patients to trials. Retrieval: similarity search. Cells, papers or variants are embedded once, and then searched by cosine similarity, for example to find reference cells that resemble a query cell. And outside biology: language and images. Transformers were introduced for machine translation, and they are now the standard architecture for text, image and multi-modal models.",
+   "The chapter closes with when not to use them. First, small tabular datasets with a few well-understood predictors. There, a penalised regression or a tree ensemble is more stable and easier to interpret, as step 6 illustrates. Second, settings where the number of labelled samples is large and a simple model already saturates, meaning it already performs as well as the data allow. Third, problems where each weight must be interpretable. And finally, a pretrained model always requires checking that its pretraining data resemble the new data, in tissue, platform and species."
+  ],
+  "how": [
+   {
+    "say": "Chapter four: how it works. The chapter has six steps: genes and cells as vectors; attention with queries, keys and values; multiple heads and where position enters; the transformer block; masked pretraining; and finally, using a learned representation when only a few labels are available.",
+    "at": ".ch-sub"
+   },
+   {
+    "say": "Step 1: genes and cells as vectors. An embedding table has one row per gene, and on this page each row holds just 2 numbers. In step 5 these rows are learned, so that genes that occur together in cells end up with similar rows. Once genes have vectors, a cell can be described by the average of the vectors of the genes detected in it. That turns a variable-length set of genes into one fixed-length vector.",
+    "at": "step 1"
+   },
+   {
+    "say": "Similarity is measured by cosine similarity: the cosine of the angle between two vectors. A value of 1 means they point in the same direction, 0 means they are unrelated, at right angles, and minus 1 means they point in opposite directions. Cosine similarity ignores how long the vectors are and looks only at their direction.",
+    "at": "step 1"
+   },
+   {
+    "say": "The figure, titled learned gene and cell vectors, shows the vectors from the end of the step 5 training run. Because the vectors have only two numbers, they are plotted as they are, with the axes simply rotated to the principal components. On the left, large points are genes, coloured by programme, on axes labelled principal component 1 and principal component 2. You can optionally add small points for cells: each cell sits at the mean of its genes' vectors and is coloured by cell type, in the same colour order as the programmes, with quiescent tumour cells taking the housekeeping colour. On the right, a bar chart lists the selected gene's five most similar genes by cosine similarity, on a scale from minus 1 to 1. You pick the gene from a menu, or by clicking a point; it starts on CD274. Readouts give, for the selected gene, how many of its five nearest neighbours are in its own programme.",
+    "at": "step 1"
+   },
+   {
+    "say": "Across all genes, 73 percent of the nearest neighbours lie in the same programme, against 17 percent expected if the vectors were random. Among cells, 75 percent have a nearest neighbour of the same type. For comparison, the most common cell type accounts for only 20 percent of cells, so that is far above what guessing would give. The type placed least reliably is the quiescent tumour cell: only 38 percent of these cells have a same-type nearest neighbour. That makes sense, since quiescent tumour cells express no programme of their own, only housekeeping genes and a few stray ones.",
+    "at": "step 1"
+   },
+   {
+    "say": "Step 2: attention, with queries, keys and values on four genes. Take one cell in which four genes are detected: CD8A, GZMB, COL1A1 and ACTB. Each gene has a 2-number vector, called x, which is its pair of principal-component coordinates from step 1. Keeping vectors this short means every matrix in the figure is small enough to read. Three matrices then turn each x into three new vectors. The query, q, equals x times the matrix W Q, and represents what this gene is looking for. The key, k, equals x times W K, and represents what this gene offers to others. And the value, v, equals x times W V, which is what this gene passes on if it is chosen.",
+    "at": "step 2"
+   },
+   {
+    "say": "Now the computation. The score of gene i for gene j is the dot product of gene i's query with gene j's key: multiply the matching entries and add them up. That score is divided by the square root of 2, the square root of the vector length, to keep the scores moderate. A softmax then turns each row of scores into positive weights that sum to 1: it exponentiates each score and divides by the total. Finally, the new vector for gene i is the weighted sum of all the value vectors. In this demonstration, W K is the identity matrix, so each key is just the gene's own vector, and W V is fixed. The rotation angle of W Q is adjustable. In a real model, all of these matrices are learned, during the training described in step 5.",
+    "at": "step 2"
+   },
+   {
+    "say": "The figure is titled one attention head, with every number shown. The top row has four small matrices, each with one row per gene and two columns: the embedding matrix X, then Q, K and V. The bottom row has three: the four by four matrix of scores, the four by four matrix of attention weights, in which each row sums to 1, and the output matrix, again one row per gene with two columns. The selected query gene's row is outlined throughout, so you can follow it. The controls let you choose the query gene, rotate W Q from 0 to 180 degrees in steps of 5, and switch the division by the square root of 2 on or off. Readouts show the largest weight, the weight the gene puts on itself, the weight each gene would get if all were equal, which is 0.25, and the output beside the gene's own value vector.",
+    "at": "step 2"
+   },
+   {
+    "say": "A worked example follows the query gene through the head, at the default settings. The query for CD8A is minus 1.26 and minus 0.81. Its key for GZMB is minus 1.23 and minus 0.47. The dot product is minus 1.26 times minus 1.23, plus minus 0.81 times minus 0.47. Divided by 1.41, the square root of 2, that gives a score of 1.36. The four scores in CD8A's row, against CD8A, GZMB, COL1A1 and ACTB in that order, are 1.59, 1.36, minus 0.54 and 0.05. The softmax turns them into weights of 0.47, 0.37, 0.06 and 0.10, which sum to 1.00. The output is 0.47 times CD8A's value, plus 0.37 times GZMB's value, plus 0.06 times COL1A1's value, plus 0.10 times ACTB's value, which comes to minus 0.72 and minus 0.70.",
+    "at": "step 2"
+   },
+   {
+    "say": "What does this show? At 0 degrees, W Q is the identity too, so the score is just the scaled dot product of the two embeddings, and attention resembles similarity. CD8A gives 0.37 of its weight to GZMB, 0.47 to itself, and only 0.06 to COL1A1. Rotating W Q breaks this equivalence. Queries and keys become different projections, so a gene can attend to partners that are not like itself. Two further points. Dot products grow with vector length, so genes with large vectors tend to receive more attention regardless of direction. And without the division by the square root of 2, the weights become sharper. With long vectors, that sharpening saturates the softmax, putting nearly all the weight on one token, which slows training. That is the reason for the division.",
+    "at": "step 2"
+   },
+   {
+    "say": "Check yourself. If all four scores in a row were equal, what would the output vector be? The answer: the weights would be a quarter each, so the output is the plain average of the four value vectors. Attention interpolates between two extremes: copying one token, when one weight is near 1, and averaging everything, when the weights are equal.",
+    "at": "step 2"
+   },
+   {
+    "say": "Step 3: several heads, and where position enters. A transformer layer runs several heads in parallel, each with its own W Q, W K and W V. Their outputs are concatenated and mixed by a further matrix, W O. The page shows three heads on a cell with eight genes: CD8A, COL1A1, GZMB, MKI67, IFNG, ACTB, CXCL9 and TOP2A. Heads 1 and 2 have hand-set weights, chosen to show two relationships that a trained head can encode. Head 3 has random weights, as an untrained head would.",
+    "at": "step 3"
+   },
+   {
+    "say": "Head 1 is the content head. It compares gene embeddings, so genes of the same programme attend to each other. Head 2 is the previous-token head. It uses a positional code: a vector of sines and cosines of each token's position, which is added to that token. Without a positional code, attention sees only an unordered set. Head 3 is a random projection, and is usually diffuse, spreading its weight thinly.",
+    "at": "step 3"
+   },
+   {
+    "say": "The figure, three heads on the same eight genes, has three panels side by side. Each panel is an 8 by 8 attention matrix. Each row is the gene being updated, each column is the gene it reads from, and every row sums to 1. Tick marks beside the gene names show programme colours, and clicking a row label outlines that query. You can untick the positional code, shuffle the gene order, or restore the original order. When you shuffle, the content head's pattern moves with the genes, because it depends on which genes are present. The previous-token head keeps its stripe just below the diagonal in the same place, because it depends only on position.",
+    "at": "step 3"
+   },
+   {
+    "say": "The numbers, with the original order and the positional code on. Head 1 puts 0.80 of its weight on genes of the same programme, where uniform weights would give 0.34. Head 2 puts 0.83 on the preceding gene, where uniform weights would give 0.13, which is one eighth. The random head 3 gives 0.43 on same-programme genes and 0.08 on the previous gene: close to the uniform values, with no clear pattern. Training is what turns diffuse heads into sharp ones.",
+    "at": "step 3"
+   },
+   {
+    "say": "Unticking the positional code makes head 2 uniform, because the model then has no information about order. The key point: attention on its own treats the input as an unordered set. That suits a set of detected genes, which has no natural order anyway, but not a DNA or protein sequence, where position carries meaning and must be added.",
+    "at": "step 3"
+   },
+   {
+    "say": "Step 4: the transformer block and its size. One block applies four operations in order. First, multi-head attention, in which tokens exchange information. Second, a residual connection with normalisation. A residual connection adds the block's input back to its output, so the block only has to learn a change. Third, a small feed-forward network, applied to each token separately. And fourth, another residual connection. Blocks are stacked, and every token keeps its own vector throughout. The final vectors feed a task head, for example masked-gene prediction, or they are pooled into a single cell embedding.",
+    "at": "step 4"
+   },
+   {
+    "say": "The figure is titled block diagram and parameter count. On the left, the diagram shows one pass through the model, top to bottom. Gene tokens, with masks, enter an embedding plus position layer, which is a lookup table of size V by d. Then comes a dashed box labelled block, repeated L times. Inside it are multi-head attention, where tokens exchange information; an add and normalise step; the feed-forward network, applied to each token separately; and a second add and normalise step. Dashed skip lines run around the attention and around the feed-forward network: these are the residual connections. At the bottom is the output, either masked-gene prediction or a cell vector.",
+    "at": "step 4"
+   },
+   {
+    "say": "On the right is a stacked bar of parameters by component. The caption gives the counting rules. A block has about 4 d squared attention parameters, from W Q, W K, W V and W O, each d by d, where d is the vector length. It has 8 d squared feed-forward parameters, because that network goes from d up to 4 d and back down to d. The embedding table has V times d parameters, where V is the vocabulary size. Biases and normalisation weights are ignored, and the vocabulary is assumed to be 20,000 genes. You can set the vector length d, from 64 to 1024; the number of blocks L, from 1 to 24; the number of heads, from 1 to 16; and the genes per cell, n, from 256 to 4096.",
+    "at": "step 4"
+   },
+   {
+    "say": "At the default settings, d of 256, 6 blocks, 8 heads and 2,048 genes per cell, the embedding table holds about 5.1 million parameters, the attention layers about 1.6 million, and the feed-forward layers about 3.1 million: roughly 9.8 million in total, with about half in the embedding table. The figure also counts attention scores per cell: heads times blocks times n squared, which here is 8 times 6 times 2,048 squared, about 201.3 million. Doubling n multiplies that by 4. And each head works in d divided by the number of heads dimensions, here 32.",
+    "at": "step 4"
+   },
+   {
+    "say": "Two consequences follow. First, the cost of attention grows with the square of the number of tokens. Scoring every pair of 2,048 genes needs 4.2 million scores per head per block. That is why single-cell models cap the input length, for example by keeping only the top-ranked genes. Second, the same block is reused for every task. Only the input encoding and the output head change.",
+    "at": "step 4"
+   },
+   {
+    "say": "Check yourself. Why is a residual connection useful in a deep stack of blocks? Because each block outputs its input plus a change. Information and gradients can pass straight through unchanged, so many blocks can be stacked and still trained. And a block that has nothing useful to add can leave the vectors almost untouched.",
+    "at": "step 4"
+   },
+   {
+    "say": "Step 5: self-supervised pretraining by masking. Hide a fraction of the detected genes in each cell, and train the model to predict them from the visible genes. The loss is the cross-entropy over all 24 genes: the negative log of the probability the model gave to the true hidden gene. A model that guesses uniformly, giving each gene one in 24, scores the natural log of 24, which is 3.18. To predict a hidden gene well, the model must know which genes co-occur, so the embedding table is shaped by the task. No clinical or cell-type labels are used.",
+    "at": "step 5"
+   },
+   {
+    "say": "The page flags this as a teaching toy. To keep training live in the browser, the model replaces the attention blocks with a single mean over the visible genes' vectors, followed by a linear softmax over the genes. So the training objective is the one used by masked-gene transformers, but the architecture is not. It is trained on 320 cells and evaluated on 80 held-out cells, with fixed masks so that the evaluation is comparable from epoch to epoch.",
+    "at": "step 5"
+   },
+   {
+    "say": "The figure, masked-gene pretraining, live, has three parts. On the left, the gene vectors move during training. They are projected onto the first two principal components of the final model, so the map's axes stay fixed while the points move. On the right, the held-out loss is plotted against epoch, with two dashed reference lines: the uniform guess at 3.18, and a gene-frequency baseline at 3.12. Below, one held-out cell is shown with some genes replaced by mask tokens, together with the model's top three guesses for the first masked gene and their probabilities. Controls set the vector length to 2, 4 or 8 and the fraction masked from 10 to 60 percent, and there are buttons to train, pause, reset, and move to the next example cell. Readouts give the epoch, the held-out loss, the top-1 accuracy, how often the top guess is in the correct programme, and the number of parameters.",
+    "at": "step 5"
+   },
+   {
+    "say": "After 100 epochs at the default settings, the held-out loss is 2.80. Compare that with 3.12 for a model that only knows how common each gene is, and 3.18 for a uniform guess. The top guess falls in the correct programme for 48 percent of hidden programme genes, against about 25 percent if the guess were random among the four programmes. But it names the exact gene only 10 percent of the time. This is expected. Genes within a programme are interchangeable in this corpus, so even the best possible model cannot tell them apart.",
+    "at": "step 5"
+   },
+   {
+    "say": "Vector length changes the loss and the structure of the vectors in different directions. The held-out loss is 2.80, 2.75 and 2.59 at vector lengths 2, 4 and 8, so longer vectors predict better. But the mean within-programme cosine similarity of the gene vectors is 0.92, 0.32 and minus 0.02, so the programme grouping becomes much less visible. A lower loss therefore does not imply vectors that are easier to interpret. A real masked model is judged by what its embeddings enable downstream, as in step 6, not by this loss.",
+    "at": "step 5"
+   },
+   {
+    "say": "A table suggests what to try, what you will see, and what it means. First, press Train and watch the map. The genes start as one blob, and the programmes separate as the loss falls. That means the embedding structure is a by-product of predicting masked tokens. Second, compare vector length 2 with 8. The final held-out loss is 2.80 versus 2.59, and the within-programme cosine is 0.92 versus minus 0.02. So a lower loss and clearly grouped vectors need not go together: the loss measures prediction, not how the vectors are organised. Third, compare a fraction masked of 10 percent with 60 percent. The loss is 2.88 versus 2.92, although these are different tasks, so not strictly comparable. Heavier masking is a harder task with less context, and the masking fraction is a design decision.",
+    "at": "step 5"
+   },
+   {
+    "say": "Step 6 is a lab: a representation learned without labels, then a few labelled patients. Foundation models follow a two-stage recipe. First, learn a representation from many unlabelled samples. Then, train a small model on the few labelled ones. The lab reproduces this recipe on the patient cohort. The representation is the principal components of 7 measurements, IFN gamma, log TMB, CAF, PD-L1, CD8 T cells, proliferation and age, computed on all 300 patients without using response. This is a linear stand-in for a pretrained encoder: it is the simplest embedding that needs no labels. A logistic regression with a ridge penalty is then fitted on n labelled discovery patients, averaged over 12 random draws, and evaluated on the 120 Centre C patients.",
+    "at": "step 6"
+   },
+   {
+    "say": "A caption adds a caveat. The principal components use the measurements of the Centre C patients too, though not their response. That is acceptable for a pretraining corpus, but it is transductive: when pretraining data overlap the evaluation set, results can be inflated if the labels are related to the features.",
+    "at": "step 6"
+   },
+   {
+    "say": "The lab figure has two panels. On the left, all patients are plotted on the first two principal components, filled dots for discovery patients and open rings for Centre C, coloured by tumour phenotype: inflamed, excluded or desert. The first component's axis label gives its share of the variance. On the right is the validation AUC on Centre C against the number of labelled patients, n, at 10, 20, 40, 80, 120 and 180. There are three curves: the raw 7 measurements, dashed; the first k components, solid; and the three truly informative measurements, dotted. That last curve is a reference that is not available in practice, since nobody knows the true three in real data. Bands show plus or minus 1 standard deviation over the random draws. One slider sets k, the number of embedding dimensions, from 1 to 7; another picks n for the readouts, which also report the variance explained by the first k components.",
+    "at": "step 6"
+   },
+   {
+    "say": "The try, see and means table walks through the lab. First, look at the map of the first two components. Patients with the same phenotype lie close together: 94 percent have a nearest neighbour, measured in all 7 standardised measurements, with the same phenotype, against 34 percent expected by chance. The first component carries 39 percent of the variance. So similar profiles are close in the embedding, which is the property that cell and patient maps exploit. Note that phenotype is a summary of immune state, not the response itself.",
+    "at": "step 6"
+   },
+   {
+    "say": "Second, at n of 10, compare the raw 7 measurements with the first 2 components. The AUC is 0.799 for the raw measurements versus 0.818 for the components, so higher for the components, and the true three reach 0.846. With few labels, a model with fewer inputs has less variance. But a compressed representation helps only if the directions it keeps are the informative ones. Third, at n of 180, the same comparison gives 0.887 for the raw measurements versus 0.854 for the first 2 components, so now the components are lower, and the true three reach 0.887. With ample labels, the full measurements catch up with or surpass the compressed ones, because the unsupervised components discard variation that happens to matter for response.",
+    "at": "step 6"
+   },
+   {
+    "say": "Fourth, set k to 1, then 3, then 7, at n of 180. The AUC is 0.850, then 0.869, then 0.889. With k of 7, the components contain exactly the same information as the raw measurements; they are just a rotation of them. So the small difference from the raw curve shows only how the ridge penalty acts on rotated inputs. The broader lesson: variance explained is not the same as relevance to the outcome.",
+    "at": "step 6"
+   },
+   {
+    "say": "Interpreting the result. The reference model that uses only the three truly informative measurements reaches 0.887 at n of 180, about the same as the 7-measurement model, also at 0.887. PCA is not a pretrained transformer, and these seven measurements are already low-dimensional and informative. Pretraining pays off when the raw input is large, thousands of genes, when labels are scarce, and when the unlabelled corpus is much larger than the labelled set. Whether a pretrained single-cell model actually beats PCA or a simple baseline is an empirical question, discussed on the foundation models page.",
+    "at": "step 6"
+   }
+  ],
+  "pitfalls": [
+   "Chapter five: pitfalls. For each common problem, the page gives the symptom that reveals it, why it happens, and how to address it. There are eight.",
+   "One: attention is not explanation. The symptom is a large attention weight being read as this gene regulates that gene. A large weight only shows that a value vector was mixed in, not that it caused the prediction. In step 2, the weights change with W Q alone, with no change in biology; at 0 degrees, CD8A puts 0.37 of its weight on GZMB, and rotating W Q changes that. The fix: use attribution methods, perturbation experiments, meaning mask or delete a gene and measure the change, and independent evidence.",
+   "Two: position and set structure. The symptom is results that change with gene order. Attention alone is permutation-invariant, meaning reordering the input does not change it, as step 3 showed. Sequence models need positional codes, and set models should not use an arbitrary order, such as the order genes appear in a file. The fix: use a meaningful order, for example expression rank, or none at all, and test by shuffling.",
+   "Three: quadratic cost. The symptom is running out of memory with long inputs. Attention scores grow as n squared: 4.2 million per head per block at n of 2,048. The fix: truncate to informative genes, use windowed or sparse attention, or work on pseudobulks or gene programmes instead of individual genes.",
+   "Four: embeddings encode technical variation. The symptom is cells that cluster by batch or donor. An embedding captures whatever varies most or helps the training task, and that includes batch, sequencing depth and ambient RNA. The fix: inspect embeddings coloured by batch and donor, integrate or correct where needed, and evaluate on held-out batches.",
+   "Five: objective mismatch. The symptom is a good pretraining loss but no downstream gain. A low masked-gene loss does not guarantee useful features. In step 5 the loss is bounded because genes within a programme are interchangeable, and in step 6 compression lowered the AUC at n of 180. The fix: compare against PCA and a plain model, both zero-shot and fine-tuned, on the real task.",
+   "Six: overlap between pretraining and test data. The symptom is suspiciously high benchmark scores. Public atlases are reused across studies, so if the evaluation cells, donors or labels were in the pretraining corpus, the benchmark is optimistic. The fix: document the composition of the corpus, and hold out entire studies.",
+   "Seven: tokenisation discards information. The symptom is that expression levels are ignored. On this page a gene is a token that is simply present or absent. Geneformer-style rank encoding and scGPT-style value bins each keep different information about abundance, and that choice affects what can be learned. The fix: know the encoding of the model you use, and test whether it preserves the signal of interest.",
+   "And eight: fitting a transformer to a small table. The symptom is a small cohort and a very large model. With 180 patients and 7 measurements, as in step 6, there is nothing for a large model to learn that a penalised regression cannot. The fix: match the model size to the data size, and keep a simple baseline in every comparison."
+  ],
+  "recap": [
+   "Chapter six: the recap. Here are the key points of this lesson.",
+   "An embedding assigns each token, whether a gene, a cell or a patient, a vector. Similar items receive similar vectors, measured by distance or cosine similarity. Unlike one-hot vectors, embeddings encode relatedness. And a cell can be summarised by pooling its genes' vectors, so a variable set of detected genes becomes one fixed-length vector.",
+   "Attention gives each token a query, a key and a value. The weights are the softmax of the query dotted with the key, divided by the square root of d k, where d k is the length of the key vectors. The output is the weighted sum of the values, so each token's new vector depends on the other tokens present. Queries and keys are different projections, so attention is not the same as similarity. Dividing by the square root of d k keeps the softmax from saturating.",
+   "Heads run in parallel and learn different relationships. Attention alone ignores order, so positional codes must be added for sequences. A transformer block is multi-head attention plus a feed-forward network, each with a residual connection and normalisation, and the cost of attention grows with n squared.",
+   "Masked pretraining hides tokens and predicts them from context. It needs no labels, and its useful by-product is the embeddings. Pretrained representations help most when labels are scarce and the raw input is high-dimensional. Always compare with PCA and a simple supervised baseline on held-out data, and do not read attention weights as causal evidence.",
+   "Finally, the page shows the ideas in code, in Python and R. In Python, the first block implements one attention head from scratch, the computation of step 2: it forms queries, keys and values by matrix multiplication, scales the scores by the square root of the key length, applies a row-wise softmax, and returns the new vectors and the weights. The second block sketches masked pretraining with a standard PyTorch transformer encoder: a vocabulary of 20,000 genes plus an extra mask token, vectors of length 128, a learned positional embedding, 8 heads, a feed-forward width of 4 times d, and 6 layers. Each training step masks 15 percent of the tokens and computes the cross-entropy on the masked positions only. A last block shows using a representation: a scikit-learn pipeline standardises and fits PCA with 3 components on unlabelled data, then a logistic regression is fitted on the labelled patients and the validation AUC is printed.",
+   "The R version writes the same attention head in base R, adds a function for the cosine similarity between all rows of an embedding matrix, and repeats the representation recipe with prcomp, a ridge-penalised glmnet model on the first 3 components, and the pROC package for the AUC. It notes that pretrained single-cell transformers such as Geneformer and scGPT are used from Python, but their cell embeddings can be exported and analysed in R with the same code. The single-cell tools wrap these same pieces.",
+   "That is the end of this lesson. The next lesson, on multiple testing and the false discovery rate, turns from prediction to testing thousands of genes at once."
+  ]
+ },
+ "revision": {
+  "what": [
+   "Quick revision: embeddings, attention and transformers. An embedding is a learned vector for each item, a gene, cell or patient, placing similar items close together, measured by cosine similarity. Attention lets each item update its vector with a weighted average of the others' values, with weights that sum to 1. A transformer stacks attention with per-token networks and is pretrained by masking, which needs no labels.",
+   "Key terms: a token is one input item, for a cell a detected gene; the embedding is a lookup table with one learned vector per gene; a head is one set of query, key and value; a block is multi-head attention plus a feed-forward network; masked pretraining hides tokens and predicts them."
+  ],
+  "why": [
+   "One-hot genes are all equally unrelated: CD8A and GZMB have cosine 0. Learned embeddings on the toy cells give a mean cosine of 0.92 within a programme and minus 0.31 between. Tables also need fixed columns and ignore context; attention lets CD274 mean different things next to CXCL9 or CD68."
+  ],
+  "where": [
+   "Uses: single-cell foundation models such as Geneformer and scGPT, protein language models, DNA models such as Enformer, pathology slides, spatial niches, clinical text and similarity search. Avoid them for small tables with a few known predictors, or when each weight must be interpretable."
+  ],
+  "how": [
+   {
+    "say": "Step 1: a cell is the average of its genes' vectors, so a variable set of genes becomes one fixed-length vector. Cosine similarity runs from minus 1, opposite, through 0, unrelated, to 1, same direction. In the toy corpus, 73 percent of genes' nearest neighbours share their programme, against 17 percent by chance, and 75 percent of cells have a same-type nearest neighbour.",
+    "at": "step 1"
+   },
+   {
+    "say": "Step 2: each token gets a query, what it looks for; a key, what it offers; and a value, what it passes on. Weights are the softmax of query dot key over the square root of the key length; the output is the weighted sum of values. Equal scores give equal weights and a plain average. Queries and keys are different projections, so attention is not similarity, and dividing by the square root keeps the softmax from saturating.",
+    "at": "step 2"
+   },
+   {
+    "say": "Step 3: heads run in parallel and learn different relationships; their outputs are concatenated and mixed. A content head put 0.80 of its weight on same-programme genes and a previous-token head 0.83 on the preceding gene, while a random head stayed near uniform. Attention alone sees an unordered set; positional codes add order.",
+    "at": "step 3"
+   },
+   {
+    "say": "Step 4: a block is attention plus a feed-forward network, each with a residual connection and normalisation; the residual means each block only learns a change, so deep stacks can be trained. Cost grows with n squared: 4.2 million scores per head per block at 2,048 genes, which is why models cap input length.",
+    "at": "step 4"
+   },
+   {
+    "say": "Step 5: masked pretraining predicts hidden genes with a cross-entropy loss. The toy reaches a held-out loss of 2.80, against 3.12 for gene frequency and 3.18 for a uniform guess; the top guess is in the right programme 48 percent of the time but names the exact gene only 10 percent. Longer vectors lower the loss but blur the programme grouping, so a lower loss need not mean more interpretable vectors.",
+    "at": "step 5"
+   },
+   {
+    "say": "Step 6: the two-stage recipe, PCA on all unlabelled patients, then ridge logistic regression on a few labelled ones. Two components help at n of 10, an AUC of 0.818 against 0.799 for the raw measurements, but hurt at n of 180, 0.854 against 0.887. Compression helps only if it keeps the informative directions: variance explained is not relevance.",
+    "at": "step 6"
+   }
+  ],
+  "pitfalls": [
+   "Pitfalls: attention weights are not explanations; gene order and positional codes matter; quadratic cost; embeddings capture batch and donor; low pretraining loss need not help downstream; pretraining and test overlap inflates benchmarks; tokenisation can discard expression levels; and a small table does not need a transformer. Always compare with PCA and a simple baseline."
+  ]
+ }
+}

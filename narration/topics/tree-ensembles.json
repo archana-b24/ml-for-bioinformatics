@@ -1,0 +1,227 @@
+{
+ "explain": {
+  "what": [
+   "Random forests and gradient boosting. This lesson is about two ways of combining many decision trees into one predictor. A random forest averages trees that are grown independently, each on a resampled version of the data. Gradient boosting adds trees one at a time, and each new tree is fitted to the errors that the previous trees left behind. Both methods capture thresholds and interactions without being told about them in advance. Whether that actually helps depends on the data, and the page is candid that on this study a plain logistic regression remains a strong competitor.",
+   "The running example is the same as on every page: 180 simulated lung cancer patients treated with an anti PD-1 immunotherapy, of whom only 63, or 35 percent, responded. Each patient has a tumour biopsy, with gene expression, mutations and PD-L1 staining, plus basic clinical data, and a further 120 patients from a third hospital are kept aside for validation. Because the data are simulated, the true rule behind response is known. The question for this page is twofold: does combining many trees predict response in the validation centre better than logistic regression, and which measurements does the ensemble rely on? Under the study card, a panel lets you peek at the first ten patients and what each column means, as on the other lessons.",
+   "Now, chapter one: what are tree ensembles? The one-line summary on the page is: many weak, different trees, then one stronger prediction, either by averaging, which is the forest, or by adding corrections, which is boosting.",
+   "Start with a single decision tree. It predicts by asking a sequence of yes or no questions about the measurements, such as: is IFN gamma below 5.96? Each patient follows the answers down to a leaf, and the tree returns the response rate of the training patients who ended up in that same leaf. A single tree is easy to read, but it is unstable, which chapter two shows. A tree ensemble trains many trees and combines their outputs. The two standard recipes differ in how the trees are made and how they are combined.",
+   "The first recipe is the random forest, also called bagging. Each tree is trained on a bootstrap resample of the patients, and at each split it considers only a random subset of the features. The trees are independent of one another, and their predictions are averaged. The second recipe is gradient boosting, available in XGBoost, LightGBM and scikit-learn. Here small trees are trained sequentially. Each new tree is fitted to the residual errors of the sum of all the previous trees, and its output is added after being scaled down by a learning rate.",
+   "The diagram on the page follows one patient, P134, who responded, through both recipes, each fitted to ten measurements on the 180 discovery patients. It has two rows. The top row is the random forest: five boxes for trees one to five, each labelled with its resample number, how many distinct patients that resample contains, and the probability of response that tree gives P134. Then a gap, standing for the rest of the trees, and a final box, the average of 100 trees, which gives the forest's probability and how many of the 100 trees put P134 above 0.5.",
+   "The bottom row is gradient boosting. It begins with a start box: the base rate, written as log-odds and as a probability. Then come four boxes joined by plus signs, one per tree. Each shows the value of the leaf P134 lands in, that value multiplied by the learning rate, eta, of 0.1, and the resulting correction. After a gap, the final box is the sum of 100 trees, as log-odds, and that sum passed through the logistic function to give a probability. A note beneath records the observed outcome and the settings: the forest uses depth 6 and mtry 3, boosting uses depth 2 and eta 0.1, and both use ten measurements. So the forest reads as an average across a row of equals, and boosting reads as a running sum of small corrections.",
+   "Next comes a table of key terms, each tied to the study. A bootstrap resample is a training set of the same size drawn with replacement, so some patients appear several times and others not at all. In the study, a resample contains on average 115 of the 180 distinct patients, which is 64 percent. Bagging, short for bootstrap aggregating, means training one model per resample and averaging them; the forest in the diagram averages 100 trees. mtry is the number of features a split is allowed to consider, drawn afresh at every node; here it is 3 of the 10 features per split, which is about the square root of p, the number of features.",
+   "Out-of-bag, or OOB, refers to the patients a given tree did not see. They provide a built-in held-out test. Here that is 65 patients per tree, about 36 percent of the cohort. Boosting means adding trees one at a time, each fitted to the residuals of the current model; the boosted model here has 100 trees of depth 2, starting from the base rate of 35 percent. The learning rate, also called shrinkage, is the factor that scales each new tree before it is added. Small values need more trees. Above, eta equals 0.1. Finally, feature importance is a summary of how much the fitted ensemble relies on each measurement, by impurity, permutation or SHAP, and it is covered in chapter four, step 5."
+  ],
+  "why": [
+   "Chapter two: why do we need them? This chapter explains what a single tree gets wrong, and what combining many trees changes.",
+   "A fully grown tree fits its training patients almost perfectly. That means small changes in the training set change which questions it asks and where it splits, so its predictions on new patients vary widely from one training sample to the next. This is called high variance. Averaging many such trees keeps their flexibility, so thresholds and interactions can still be captured, while the variance falls. Boosting addresses the opposite problem. Many very shallow trees each have high bias, meaning each is too simple on its own, and adding them one by one reduces that bias.",
+   "The figure, titled one tree is an unstable predictor, makes this visible. It is a strip along a horizontal axis of validation AUC in Centre C. Each dot is a separate decision tree, grown on a different bootstrap resample of the discovery patients using all ten measurements, and scored by AUC on the validation centre. Two vertical lines mark the average of all 40 trees and logistic regression on the same measurements. A menu changes the maximum tree depth, to 2, 4, 6, or 10, which is almost unrestricted, so you can see how the spread of single trees compares with the two lines. Readouts give the mean single tree, the worst and best single tree, the average of 40 trees, and logistic regression.",
+   "At depth 6, single trees score from 0.662 to 0.798 on the validation centre, with a mean of 0.731. Their average scores 0.856. So the ensemble is a better predictor than any typical member, and that is the reason for the method. But the logistic regression line sits further right still, at 0.898. It is a reminder that the comparison that matters is with a simple model, not only with a single tree.",
+   "The page then compares four approaches in a table, on interpretability, non-linearity and interactions, tuning effort, and data needed. A single decision tree is easy to read but unstable; it captures thresholds and interactions; tuning effort is low; and it needs only small data. Logistic regression gives weights and odds ratios; it captures non-linearity only if it is added by hand; tuning effort is low; and it needs small to moderate data.",
+   "A random forest offers importance scores only; non-linearity and interactions are captured automatically; tuning effort is low, with few settings to tune; and it needs moderate data. Gradient boosting offers importance scores and SHAP values; non-linearity and interactions are automatic, and the tree depth sets the order of interactions; tuning effort is moderate, because the rate, the depth and the number of trees all need choosing; and it needs moderate to large data."
+  ],
+  "where": [
+   "Chapter three: where are they used? The short answer: on tabular data with mixed scales, thresholds or interactions, and moderate numbers of samples. The page gives nine examples.",
+   "Clinical prediction: response, risk and outcome models. Gradient-boosted trees are a standard strong baseline for tabular clinical and biomarker data, such as lab values, mutation counts and scores, and random forests are the usual first non-linear comparison. Variant filtering: separating real variants from artefacts. Variant callers and pathogenicity predictors combine many annotations, such as read depth, strand bias and conservation scores, with tree ensembles, because the annotations differ in scale and interact.",
+   "Gene regulatory networks: GENIE3 and GRNBoost2. Each gene's expression is predicted from all transcription factors, with a forest in GENIE3, or with boosted trees in GRNBoost2, which is used in SCENIC. The feature importances become candidate regulatory links. Microbiome: from taxon tables to phenotype. Random forests are widely used on 16S and metagenomic abundance tables, because counts are skewed, features outnumber samples, and the out-of-bag error gives a quick estimate without a separate split.",
+   "Biomarker discovery: ranking genes, CpGs or proteins. Importance scores from a forest, or SHAP values on boosted trees, shortlist candidate markers, which must then be confirmed in an independent cohort; the pitfalls on importance explain why. Survival: random survival forests. The same bagging idea is applied to time-to-event outcomes; the leaves hold survival curves, and the forest averages them. Missing values: imputation with missForest. Each variable with gaps is predicted from the others by a forest, iterating until the imputed values stabilise.",
+   "Quality control: flagging bad samples or cells. A handful of QC metrics with non-linear thresholds, such as library size, mitochondrial fraction and duplication rate, feed a classifier that outputs a pass probability. And outside biology: credit, fraud and ranking. LightGBM and XGBoost dominate many tabular-data competitions and production ranking systems.",
+   "The chapter ends with when not to use them. First, when the signal is close to linear and the sample is small: a regularised logistic regression is usually as accurate, and it also gives effect sizes, as the head-to-head in chapter four shows. Second, when inference about an effect is needed, because a tree ensemble gives no odds ratio or confidence interval. Third, when the model must extrapolate beyond the measured range, because trees predict a constant outside it. And fourth, when the inputs are raw images or sequences, where neural networks, which learn their own features first, are the better tool."
+  ],
+  "how": [
+   {
+    "say": "Chapter four: how it works. This chapter has six steps: bagging; random feature subsets with out-of-bag error; boosting; its hyperparameters; feature importance; and finally a head-to-head lab against logistic regression.",
+    "at": ".ch-sub"
+   },
+   {
+    "say": "Step 1: bagging, averaging trees grown on bootstrap resamples. Training patients are drawn with replacement to form a resample of the same size, a tree is grown on it, and the process is repeated. Each tree sees a different version of the data, so each draws slightly different boundaries. The average of their outputs is the forest's probability. To make the boundaries drawable, the figure uses just two measurements, IFN gamma and log 2 TMB.",
+    "at": "step 1"
+   },
+   {
+    "say": "The figure, one tree versus the average of many, has three panels. In the two upper panels, IFN gamma runs along the horizontal axis and log 2 TMB up the vertical axis, and the background shading is the predicted class: blue for no response, orange for response, with stronger colour meaning more confidence. The left panel shows a single deep tree; patients drawn as open rings are absent from that tree's resample. The right panel shows the average of the first k trees. Sliders choose which single tree is shown and how many trees are averaged, and a button steps to the next resample. The bottom panel plots validation AUC against the number of trees: a dot for every individual tree, a line for the running average, and a dashed line for logistic regression on the same two features.",
+    "at": "step 1"
+   },
+   {
+    "say": "What it shows: on these two measurements, single trees score from 0.644 to 0.819 on the validation centre, with a mean of 0.741. The average of 100 trees scores 0.803, against 0.868 for logistic regression on the same two measurements. Visually, the averaged surface is smooth, where single trees draw jagged rectangles.",
+    "at": "step 1"
+   },
+   {
+    "say": "The page also explains how many patients a tree misses. Tree 1 leaves out 67 of the 180 patients, which is 37 percent. As the number of patients, n, grows, this fraction approaches 1 over e, approximately 37 percent. The reason: in one draw, a given patient is missed with probability 1 minus 1 over n. Across all n draws, it is missed with probability 1 minus 1 over n, raised to the power n, and that quantity tends to 1 over e.",
+    "at": "step 1"
+   },
+   {
+    "say": "One limit is important. Averaging reduces variance only to the extent that the trees' errors differ. Trees trained on resamples of the same patients are correlated, so the gain levels off; in the bottom panel, the running-average line flattens after a few dozen trees. Step 2 makes the trees less alike.",
+    "at": "step 1"
+   },
+   {
+    "say": "Step 2: random feature subsets and out-of-bag error. If one measurement dominates, every tree starts with the same split, and the trees stay alike. A random forest therefore lets each split consider only mtry randomly chosen features out of the 10 available, drawn afresh at every node. Weaker features then get used, the trees decorrelate, and the average benefits. But a very small mtry makes each tree individually weaker, so intermediate values usually work best.",
+    "at": "step 2"
+   },
+   {
+    "say": "The out-of-bag, or OOB, estimate gives a held-out score without a separate test set. Each patient is absent from about 37 percent of the trees. Averaging only those trees gives a prediction for that patient which the patient did not influence. The OOB curve in the figure uses discovery patients only, so it can be compared with the validation curve from the independent centre.",
+    "at": "step 2"
+   },
+   {
+    "say": "The figure, mtry, number of trees and OOB error, has two panels. The left panel plots AUC against the number of trees, for the chosen mtry, with two curves: OOB, meaning discovery patients scored only by trees that did not see them, and validation, meaning Centre C. A dashed line marks logistic regression on validation. The right panel plots, for each mtry from 1 to 10, the mean correlation between the predictions of two trees on the validation patients, over all pairs of 30 trees. Higher mtry means trees more alike; lower mtry means more diverse trees. A slider sets mtry, or you can click a point.",
+    "at": "step 2"
+   },
+   {
+    "say": "The results. The correlation between two trees falls from 0.54 at mtry 10, where every split sees every feature, to 0.36 at mtry 1. In this cohort, the OOB AUC is highest at mtry 1, at 0.829, and the validation AUC is highest at mtry 6, at 0.868. But the validation AUC ranges only from 0.843 to 0.868 across all values of mtry. That spread is comparable to the sampling noise of 120 validation patients, so the exact value matters little here. And more trees do not cause overfitting: the curves flatten and stay flat.",
+    "at": "step 2"
+   },
+   {
+    "say": "A worked example shows the OOB prediction for patient P001. With mtry 3, P001 was left out of 38 of the 100 trees. Averaging only those 38 trees gives a probability of 0.75. Averaging all 100 trees, including the 62 that were trained on P001, gives 0.86, which is higher, because those trees had seen this patient. The patient responded. Repeating this for every patient and scoring the predictions gives the OOB AUC, 0.820, and the OOB error rate, 23 percent.",
+    "at": "step 2"
+   },
+   {
+    "say": "Check yourself. The OOB AUC, 0.820, is lower than the validation AUC, 0.864. Does the forest generalise better than OOB suggests? Not necessarily. OOB is an estimate for patients like the discovery patients, from Centres A and B. Validation is a different population, Centre C, with its own mix of tumour types. The two numbers answer different questions. Logistic regression shows the same direction, with validation above discovery, which points to the cohorts rather than to the forest.",
+    "at": "step 2"
+   },
+   {
+    "say": "Step 3: boosting, which means fit the residuals, add a small correction, and repeat. Boosting starts from a constant prediction, the base rate of 35 percent. Then, at each round: one, compute each patient's residual, the outcome minus the current predicted probability, y minus p. Two, fit a small tree, of depth 2 here, to those residuals. Three, add the tree to the model after multiplying it by the learning rate, eta. And four, recompute p and repeat.",
+    "at": "step 3"
+   },
+   {
+    "say": "For log-loss, each leaf's value is the sum of the residuals in the leaf, divided by the sum of p times 1 minus p over its patients, plus a regulariser, lambda. The p times 1 minus p term measures how uncertain the current prediction is for each patient. This is a Newton step, which is what XGBoost and LightGBM use. Patients who are still badly predicted keep large residuals, so later trees concentrate on them. The figure uses IFN gamma alone, so the whole model can be drawn as a curve.",
+    "at": "step 3"
+   },
+   {
+    "say": "The figure, adding trees one at a time, has two panels, both with IFN gamma along the horizontal axis. On the left, patients are plotted at an outcome of 0 or 1, jittered vertically, with the current predicted probability of response drawn as a curve and the previous model as a dashed curve. On the right, each patient's residual under the current model is plotted around a zero line: above zero, the model under-predicts; below zero, it over-predicts. A further curve shows the correction the next tree would add, in probability units. You press add next tree to accept it, and a menu sets the learning rate to 0.1, 0.3, 0.5 or 1. Readouts give the trees added, the training and validation log-loss, and the validation AUC.",
+    "at": "step 3"
+   },
+   {
+    "say": "With eta equal to 0.5, the validation log-loss is 0.658 for the constant base-rate model, 0.530 after one tree, 0.496 after 10 trees, and 0.519 after 40. The first tree's leaf values, on the log-odds scale and before scaling by eta, are minus 1.13, plus 0.80 and plus 1.69. So early trees make large corrections. With eta equal to 0.5, the validation log-loss is lowest after 4 trees, at 0.483, and then rises: once the main trend is captured, further trees fit noise in the training patients. A larger eta takes bigger steps and reaches its best fit sooner, but overshoots more easily. Small rates need many more trees and are usually more accurate, as step 4 shows.",
+    "at": "step 3"
+   },
+   {
+    "say": "Step 4: boosting hyperparameters and early stopping. Unlike a forest, a boosted model can overfit as trees are added: training loss keeps falling, while the loss on new patients eventually rises. The three settings that matter most interact: the learning rate, eta, which is the step size; the number of trees; and the tree depth, which sets how complex each correction can be. A depth of d allows interactions among up to d features. Early stopping picks the number of trees from a held-out set. Here that is 30 percent of the discovery patients, 54 of them, so the validation centre stays untouched.",
+    "at": "step 4"
+   },
+   {
+    "say": "The figure shows boosting on all ten measurements, with log-loss against the number of trees, where lower is better. The model is fitted on 70 percent of the discovery patients. Three curves show training loss, on that 70 percent; hold-out loss, on the other 30 percent; and validation loss, on Centre C. An open diamond marks the hold-out minimum, which is the early-stopping point, and a dashed vertical line marks the number of trees chosen with a slider. Controls set the learning rate, from 0.02 to 0.5, and the depth, from 1 to 3. Readouts give where the hold-out minimum falls, the validation AUC there and at 200 trees, and the training loss at 200 trees.",
+    "at": "step 4"
+   },
+   {
+    "say": "With eta 0.1 and depth 2, the hold-out loss is lowest at 15 trees. With eta 0.5 and depth 3, it is lowest at just 4 trees, and by 200 trees the validation loss has risen from 0.450 to 0.767, while the training loss has fallen to 0.003. The model is memorising the training patients. With eta 0.02 and depth 2, the hold-out minimum comes much later, at 71 trees, against 15 for eta 0.1. A smaller rate needs more trees for the same fit.",
+    "at": "step 4"
+   },
+   {
+    "say": "Several settings were not varied here. Minimum samples per leaf, and the L2 penalty, lambda, both shrink leaf values. Row subsampling and column subsampling give stochastic boosting, where each tree sees a random part of the data, which adds a forest-like variance reduction. And there is a minimum gain required to split. Finally, the hold-out minimum is itself noisy on only 54 patients; in practice, the number of trees is chosen by cross-validation inside the training data.",
+    "at": "step 4"
+   },
+   {
+    "say": "Step 5: feature importance, by impurity, permutation and SHAP. A tree ensemble has no coefficients, so importance is summarised in other ways. Impurity importance, called mean decrease in impurity for forests and total gain for boosting, is the improvement in the split criterion contributed by each feature, summed over all splits and trees. It is free to compute, but it is calculated on the training data, and it favours features with many possible split points.",
+    "at": "step 5"
+   },
+   {
+    "say": "Permutation importance shuffles one feature's values and records how much the AUC falls. It measures what the fitted model uses for prediction, and it can be computed on held-out data. Correlated features share the credit. SHAP values give each feature's share of a single patient's prediction, using Shapley's rule for dividing a total fairly among contributors. Averaged over patients, they give a global ranking. As a control, the figure adds a column of random numbers to the ten measurements: a feature with no relation to anything should receive no importance.",
+    "at": "step 5"
+   },
+   {
+    "say": "The figure, three importance measures on the same model, is a horizontal bar chart with one row per feature, from IFN gamma down to the random noise control. Each row has three bars: impurity importance on training; permutation importance on the training patients; and permutation importance on the validation patients in Centre C. Each bar is a share of that measure's total; negative permutation drops are shown as zero, and hovering gives the raw value. On the right, a label gives each feature's planted truth: true driver for IFN gamma, TMB and CAF; proxy of IFN gamma for PD-L1 and CD8; no effect for proliferation, age and sex; acts only via TMB for smoking; confounded for centre; and random control for the noise column. A menu switches between forest and boosting, and a tick box leaves out IFN gamma.",
+    "at": "step 5"
+   },
+   {
+    "say": "Reading the figure for the forest: IFN gamma leads on every measure. The control column receives 10 percent of the impurity importance, more than sex, at 1 percent, or smoking status, at 1 percent. That happens because a continuous variable offers many more candidate splits than a yes or no variable, and some of those splits fit the training patients by chance. On the validation patients, its permutation importance is minus 0.004 AUC, meaning the model does not rely on it. Permutation importance on the training patients is inflated for features the forest used to memorise individual patients, 0.019 for the noise column, so held-out data are preferred.",
+    "at": "step 5"
+   },
+   {
+    "say": "Importance describes the fitted model, not biology. Tick leave out IFN gamma, and PD-L1 and CD8, which are driven by the same immune activity but have no direct effect, take over its role. The permutation share of PD-L1 goes from 0 percent to 15 percent, and that of CD8 from 4 percent to 71 percent, while the validation AUC moves from 0.853 to 0.832.",
+    "at": "step 5"
+   },
+   {
+    "say": "A worked example computes SHAP values for patient P178, using a forest on the three true drivers. The forest's average prediction over 60 background patients is 0.33. For P178, the forest predicts 0.75. Shapley values share the difference, plus 0.41, among the three measurements, by averaging each one's added effect over every order in which they could be revealed. IFN gamma, with a value of 7.35, gets a SHAP value, called phi, of plus 0.36. TMB on the log 2 scale, with a value of 3.57, gets plus 0.01. And the CAF or TGF beta score, with a value of 3.62, gets plus 0.04. The phi values sum to plus 0.41, and the base of 0.33 plus that sum gives 0.75.",
+    "at": "step 5"
+   },
+   {
+    "say": "So the contributions add up exactly to the prediction, and almost all of P178's high score comes from IFN gamma. For tree models, an algorithm called TreeSHAP computes these values efficiently for hundreds of features; this small example simply enumerates all 2 to the power 3, that is 8, coalitions of the three features. As with the other importance measures, SHAP explains the model, not the mechanism.",
+    "at": "step 5"
+   },
+   {
+    "say": "Step 6 is a lab: forest, boosting and logistic regression on the same patients. All three models are fitted on the 180 discovery patients and scored on the 120 Centre C patients, using the same features. Note that response in this simulation is generated from a logistic model of three measurements, which favours logistic regression. Real data may differ, and the purpose is to show how to check.",
+    "at": "step 6"
+   },
+   {
+    "say": "The figure, the model comparison lab, has two panels. On the left are ROC curves on the validation patients, true-positive rate against false-positive rate, one curve per model, with the diagonal marking chance. On the right, for each model, a filled dot shows the validation AUC with its 95 percent bootstrap interval from resampling the validation patients, and an open diamond shows the training AUC for the same model. Preset buttons set several controls at once, and sliders set the forest's trees, depth and mtry, and boosting's trees, learning rate and depth; each model refits only when its own settings change. Readouts give the three validation AUCs, the forest and boosting differences from logistic regression with 95 percent intervals, and training AUCs.",
+    "at": "step 6"
+   },
+   {
+    "say": "A table suggests what to try. First, the defaults, with all ten measurements. The validation AUC is 0.898 for logistic regression, 0.864 for the forest and 0.866 for boosting. On this cohort the simple model is at least as good as both ensembles; check the interval on the difference before claiming a winner. Second, the three true drivers only. Logistic regression scores 0.888, the forest 0.831 and boosting 0.866. So the forest goes from 0.864 to 0.831 and boosting stays at 0.866 when the proxies and noise are removed. The true relationship is a smooth sum on the log-odds scale, which logistic regression fits by construction, so it stays at least as high here.",
+    "at": "step 6"
+   },
+   {
+    "say": "Third, forest depth 12 versus depth 1. Training AUC is 0.991 versus 0.890, and validation AUC is 0.856 versus 0.832. Deep trees fit the training patients almost perfectly, so training AUC is not a performance estimate for a forest, while stumps, trees with a single split, cannot capture the threshold structure. Fourth, aggressive boosting, with eta 0.5, depth 3 and 200 trees. Validation AUC moves from 0.866 to 0.858, but validation log-loss rises from 0.451 to 0.734, and training AUC is 1.000. Ranking, measured by AUC, can survive overfitting better than probabilities, measured by log-loss; the predicted probabilities become over-confident first.",
+    "at": "step 6"
+   },
+   {
+    "say": "Fifth, calibration in Centre C. The mean predicted probability of response is 30 percent for logistic regression, 28 percent for the forest and 29 percent for boosting, while the observed rate is 37 percent. Discrimination, meaning AUC, and calibration are separate properties. Here all three models under-predict by a similar amount, which reflects the different case mix of Centre C more than the model type. Probabilities should be checked, and recalibrated if needed, before they are used as risks.",
+    "at": "step 6"
+   }
+  ],
+  "pitfalls": [
+   "Chapter five: pitfalls. For each common problem, the page gives the symptom that reveals it, the cause, and the fix. There are eight.",
+   "One: scoring the forest on its own training data. The symptom is a training AUC near 1. The forest reaches a training AUC of 0.984 at depth 6 and 0.991 at depth 12, against 0.864 and 0.856 on the validation centre. The trees have seen those patients. The fix: report OOB, cross-validated or independent-cohort performance.",
+   "Two: tuning or early stopping on the test set. The symptom is reported test performance that is optimistic. The page compares the number of trees chosen on the hold-out inside discovery with the number chosen on the validation centre itself. For eta 0.1 and depth 2, it is 15 versus 41 trees, with validation loss 0.479 versus 0.471. For eta 0.5 and depth 3, it is 4 versus 3 trees, with validation loss 0.450 in both cases. For eta 0.02 and depth 2, it is 71 versus 199 trees, with validation loss 0.481 versus 0.471. The second figure in each pair is optimistic, because the test patients chose the setting, and the bias grows with the number of settings tried. The fix: tune with an inner split or nested cross-validation, and use the final test set once.",
+   "Three: impurity importance favours continuous features. The symptom is a random column receiving importance. A column of random numbers received 10 percent of the forest's impurity importance, more than sex, at 1 percent, or smoking status, at 1 percent, although it has no relation to the outcome. The fix: use permutation importance on held-out data, or SHAP, and always include a random-feature control when ranking candidate markers.",
+   "Four: importance describes the model, not the biology. The symptom is important features that are not causal. PD-L1 and CD8 carry no effect of their own, yet when IFN gamma is removed they take over: the permutation share of PD-L1 goes from 0 to 15 percent, and that of CD8 from 4 to 71 percent. Correlated features split or exchange credit. The fix: interpret importance as predictive use, group correlated features, and do not read it as a causal ranking.",
+   "Five: boosting without early stopping. The symptom is validation loss rising while training loss falls. Aggressive boosting, with eta 0.5, depth 3 and 200 trees, has a training AUC of 1.000 and a validation log-loss of 0.734, compared with 0.451 for the default settings. The fix: lower eta, use early stopping, and add subsampling or an L2 penalty.",
+   "Six: trees cannot extrapolate. The symptom is flat predictions outside the training range. A forest fitted on IFN gamma alone, which was observed up to 9.91, predicts 0.99 at that maximum and 0.99 at an IFN gamma of 14, the same value. Logistic regression, by contrast, continues from 0.93 to 1.00. So a new cohort or platform with a shifted scale gives the forest no signal beyond the training range. The fix: check that new data fall inside the training range, and normalise across platforms.",
+   "Seven: uncalibrated probabilities. The symptom is probabilities that look reasonable but are off. In Centre C, the mean predicted response is 30 percent for logistic regression, 28 percent for the forest and 29 percent for boosting, while the observed rate is 37 percent. The overfitted boosting setting gives 28 percent, with a validation log-loss of 0.734. Forest outputs are averages of leaf proportions, and are not guaranteed to be calibrated, and boosted probabilities become over-confident as the model overfits. The fix: inspect a calibration plot, and recalibrate, with Platt scaling or isotonic regression, on data not used for fitting.",
+   "And eight: an ensemble chosen without a baseline comparison. The symptom is a complex model with no gain. With the default settings, the validation AUC is 0.898 for logistic regression, 0.864 for the forest and 0.866 for boosting. The 95 percent bootstrap interval for the forest minus logistic regression runs from minus 0.078 to 0.007, and for boosting minus logistic regression from minus 0.086 to 0.013. Both intervals include zero: with 120 validation patients, differences of a few hundredths in AUC cannot be distinguished from noise. The simulation is logistic by construction, so the simple model has an advantage that real data may not give. The fix: always fit the regularised logistic baseline first, and keep the ensemble only if it wins by more than the uncertainty."
+  ],
+  "recap": [
+   "Chapter six: the recap. Here are the key points of this lesson.",
+   "A single deep tree has high variance: its predictions change with the training sample. Ensembles combine many trees to reduce error. A random forest averages independent trees grown on bootstrap resamples, with a random subset of mtry features at each split. Adding trees does not cause overfitting; it only flattens the curve.",
+   "The out-of-bag predictions, where each patient is scored only by trees that did not see it, give a built-in held-out estimate. But that estimate describes the training population, not a new centre.",
+   "Gradient boosting adds small trees one at a time, each fitted to the residuals of the model so far and scaled by a learning rate. It can overfit, so choose the number of trees by early stopping on an inner hold-out, or by cross-validation. The main boosting settings are the learning rate, the number of trees, the depth, and row or column subsampling and L2 penalties. The main forest settings are mtry and leaf size.",
+   "Impurity importance is biased towards continuous features. Permutation importance on held-out data, and SHAP, describe what the model uses. None of them is a causal ranking, and correlated features share credit. Trees do not extrapolate and give no effect sizes, and their probabilities may need calibration.",
+   "Compare against a regularised logistic regression, with an uncertainty interval on the difference. On this cohort, the simple model was as good as or better than both ensembles.",
+   "Finally, the page shows the methods in code. Both families are available in scikit-learn, while XGBoost and LightGBM offer faster, more heavily tuned boosting. Use OOB or cross-validated scores to compare, and permutation importance on held-out data. In Python, the code takes the ten features, fits a random forest of 500 trees, using the square root of the number of features at each split, a minimum of 3 patients per leaf, and the OOB score switched on, and prints the OOB accuracy. It fits a histogram-based gradient boosting model with a learning rate of 0.05, depth 3, up to 1000 iterations and early stopping on an internal 20 percent split, and a standardised logistic regression. It prints the test AUC of all three, then the permutation importance of the forest on the held-out data, using AUC drop over 20 repeats, with a note on computing SHAP values for boosted trees with the shap library.",
+   "The R version does the same with the ranger package for the forest, with 500 trees, probability output, and OOB-based permutation importance; xgboost for boosting, where five-fold cross-validation with early stopping picks the number of rounds before the final model is trained; glm with a binomial family for logistic regression; and the pROC package to compare the three AUCs on the test set.",
+   "That is the end of this lesson. Related lessons cover decision trees, logistic regression, cross-validation and data leakage, evaluating a classifier, regularisation, and a biomarker classifier with nested cross-validation."
+  ]
+ },
+ "revision": {
+  "what": [
+   "Quick revision: random forests and gradient boosting. Both combine many decision trees into one predictor. A random forest averages independent trees, each grown on a bootstrap resample, with only mtry random features considered at each split. Gradient boosting adds small trees one at a time, each fitted to the residuals of the model so far and scaled by a learning rate, eta.",
+   "A bootstrap resample contains about 64 percent of distinct patients; the rest, about 37 percent in the limit, are out-of-bag and give a built-in held-out test.",
+   "Feature importance summarises how much the ensemble relies on each measurement: by impurity, permutation or SHAP."
+  ],
+  "why": [
+   "A single deep tree has high variance. At depth 6, single trees score 0.662 to 0.798 in AUC on Centre C, while their average scores 0.856. But logistic regression scores 0.898: always compare with a simple model, not just a single tree.",
+   "Forests have low tuning effort and need moderate data; boosting needs more tuning, of rate, depth and number of trees, and moderate to large data. Logistic regression captures non-linearity only if it is added by hand, but gives odds ratios."
+  ],
+  "where": [
+   "Used on tabular data with mixed scales and interactions: clinical prediction, variant filtering, gene regulatory networks such as GENIE3 and GRNBoost2, microbiome tables, biomarker ranking, survival, missForest imputation and QC. Avoid them for small, near-linear problems, effect estimates, extrapolation, or raw images and sequences."
+  ],
+  "how": [
+   {
+    "say": "Averaging helps only as far as trees' errors differ; the gain levels off after a few dozen trees.",
+    "at": "step 1"
+   },
+   {
+    "say": "Smaller mtry decorrelates trees. More trees never overfit a forest. OOB estimates describe the discovery population, not a new centre. In the worked example, patient P001 gets 0.75 from the 38 trees that did not see it, but 0.86 from all 100: trees that saw a patient are over-optimistic about it.",
+    "at": "step 2"
+   },
+   {
+    "say": "Boosting starts at the base rate, fits a small tree to the residuals, y minus p, adds it scaled by eta, and repeats. Each leaf value is a Newton step, the sum of residuals divided by the sum of p times 1 minus p, as in XGBoost and LightGBM. Badly predicted patients keep large residuals, so later trees focus on them.",
+    "at": "step 3"
+   },
+   {
+    "say": "Boosting can overfit: pick the number of trees by early stopping on an inner hold-out. Smaller eta needs more trees. With eta 0.5 and depth 3, by 200 trees training loss falls to 0.003 while validation loss climbs from 0.450 to 0.767. Depth d allows interactions among up to d features.",
+    "at": "step 4"
+   },
+   {
+    "say": "Impurity importance favours continuous features, even random noise. Prefer permutation importance on held-out data, or SHAP, whose values add up exactly to each prediction. None is causal. A random noise column took 10 percent of impurity importance. Remove IFN gamma and its proxies, PD-L1 and CD8, take over its role.",
+    "at": "step 5"
+   },
+   {
+    "say": "Head-to-head on Centre C: logistic 0.898, forest 0.864, boosting 0.866, and the differences are within noise. All three under-predict the 37 percent response rate.",
+    "at": "step 6"
+   }
+  ],
+  "pitfalls": [
+   "Main pitfalls: scoring on training data; tuning on the test set; trusting impurity importance; reading importance as causation; boosting without early stopping; extrapolating beyond the training range; uncalibrated probabilities; and choosing an ensemble without a logistic baseline and an interval on the difference.",
+   "Fixes to remember: report OOB, cross-validated or external performance; tune with nested cross-validation; add a random-feature control; check new data lie inside the training range; and recalibrate probabilities with Platt or isotonic scaling on unused data."
+  ]
+ }
+}

@@ -1,0 +1,208 @@
+{
+ "explain": {
+  "what": [
+   "Biomarker classifier and nested cross-validation. The aim of this lesson is to select a small set of genes from thousands, and combine them into a model that predicts response for a new patient. The page is clear about where the difficulty lies. It is not in fitting the model. It is in estimating the model's accuracy honestly. Every step that looks at the outcome, including gene selection, must be repeated inside each cross-validation fold, and the final model must be locked and then tested on an independent cohort.",
+   "The study card places this page in the bulk RNA-seq series, as step 3 of 4. The question is: can pre-treatment tumour expression predict who responds to anti PD-1, which genes carry the signal, and how accurate would the prediction be for patients from another hospital? The data are 1,933 genes, measured as log CPM, for the 177 discovery patients from Centres A and B that passed quality control, together with their response. A further 120 patients from Centre C are kept aside for external validation.",
+   "The method is lasso and elastic-net logistic regression, with gene selection, scaling and tuning all done inside nested cross-validation. It is compared with a prespecified IFN gamma score, a random forest and gradient boosting, and a locked model is then applied unchanged to Centre C. Is this machine learning or statistics? The card says both. Building the classifier is machine learning: a penalised predictive model tuned for out-of-sample accuracy. Estimating and validating its accuracy is statistics: nested resampling, permutation nulls, confidence intervals, calibration, and a prespecified external test.",
+   "Now, chapter one: what is a biomarker classifier? The one-line summary on the page is a chain of five links: many genes, then a few selected genes, then a fitted model, then an honest accuracy estimate, and finally a locked rule tested on new patients. Each link in that chain is a step of this lesson.",
+   "A biomarker classifier is a fixed rule that turns a sample's molecular measurements into a predicted class or a probability. Here, it is the probability that a patient responds to anti PD-1. In bulk RNA-seq it is usually built in two parts. The first is feature selection, which means choosing a small set of genes out of the 1,933. The second is a model that combines them, typically a penalised logistic regression. The same data are used to choose the genes, to fit the weights, and to estimate accuracy, so the order of these steps decides whether the reported accuracy can be trusted.",
+   "The diagram on the page follows the analysis, with the numbers from the simulated study. It is a row of six boxes joined by arrows, read from left to right. First, the discovery data: 177 patients, 57 of them responders, and 1,933 genes. Second, select genes, by the lasso or by the top k genes ranked by their t statistic, and crucially inside each training fold. Third, fit the model: a penalised logistic regression on the selected genes. Fourth, the nested cross-validation estimate: an internal AUC of 0.83, where each patient is scored by a model that was blind to that patient.",
+   "Fifth, lock: the genes CXCL10 and IDO1, together with the weights, the scaling, and a cut-off of a predicted probability of at least 0.20. And sixth, the external test: Centre C, 120 patients, an AUC of 0.89, with the model unchanged. Two boxes are outlined in the accent colour, the nested estimate and the external test, because these are the two accuracy numbers that can be trusted.",
+   "Next comes a table of key terms, each with its meaning and what it is in this study. Feature selection means choosing which genes enter the model; here, 2 of the 1,933 genes are kept by the lasso. The lasso, also called the L1 penalty, is a logistic regression with a penalty equal to lambda times the sum of the absolute values of the coefficients, the betas. That penalty sets most coefficients exactly to zero. In this study the lasso selects CXCL10 and IDO1.",
+   "The elastic net is the lasso plus a ridge, or L2, term, so that correlated genes enter the model together. Here, at its chosen lambda, it keeps 8 genes of the IFN gamma module. Cross-validation, or CV, splits the patients into k folds, trains on k minus 1 of them, scores the held-out fold, and then rotates. Here that means 5 folds of about 35 patients each. Nested cross-validation runs an inner cross-validation loop, for selection and tuning, inside each outer training fold; the outer folds are then used only for scoring.",
+   "Leakage means that information from the test patients reaches a training step. In this study, leakage lets random labels reach an AUC of 0.96. A locked model is one whose genes, preprocessing, weights and cut-off are frozen before any new data are seen; here, that is the model card in step 5. And external validation means applying the locked model, unchanged, to an independent cohort: here, Centre C, with 120 patients."
+  ],
+  "why": [
+   "Chapter two: why do we need it? The headline is a warning. With 1,933 genes and 177 patients, a flexible enough model can fit any labels at all, including random ones.",
+   "Differential expression, the previous step in this series, ranks genes one at a time and controls false discoveries. But it does not produce a rule for scoring a new patient, and it does not say how accurate such a rule would be. A classifier must provide three things. First, a prediction for each new patient, from a fixed list of genes and weights. Second, a small panel, so that it can be measured with a cheap targeted assay. And third, an accuracy estimate that holds for new patients. That third requirement is the hardest part when genes far outnumber patients.",
+   "A worked example, called fitting random labels, shows why. The response labels of the 177 patients are shuffled, so no gene can carry any real information about them. The 50 genes with the largest absolute t statistic against these random labels are selected, and a ridge-logistic model is fitted on them. Three numbers follow. The AUC on the same patients, called the apparent AUC, is 1.00, a perfect score. Five-fold cross-validation, with the genes chosen once on all patients, gives 0.93, which still looks excellent. But the same model applied to the 120 Centre C patients, with their real outcomes, gives 0.54, which is essentially chance.",
+   "The lesson of the example: with enough genes to choose from, some will correlate with any labelling purely by chance. Only an estimate in which the test patients play no part in any training step, including gene selection, reveals that the model has learned nothing.",
+   "The chapter closes with a table comparing five approaches, by whether they select genes from the data, whether they give an honest accuracy estimate, and how much data they need. First, one gene, or a differential expression list with a cut-off. Gene selection is either absent or by p-value only, accuracy is not estimated, and the data needed are tiny. Second, a prespecified score, for example the mean of a published IFN gamma gene set. No genes are selected from these data, accuracy can be estimated honestly by cross-validation or in a new cohort, because there is no selection to leak, and the data needed are small.",
+   "Third, selecting genes on all patients and then cross-validating. Selection is data-driven, but the estimate is not honest: it is optimistic, often severely, whatever the amount of data. Fourth, the approach this page recommends: a penalised model with selection inside nested cross-validation. Selection is data-driven, the estimate is honest, and the data needed are moderate. And fifth, the same thing followed by a locked model tested on an external cohort. Again selection is data-driven and the estimate honest, plus it shows transportability, meaning whether the model carries over to a new setting. This one needs two cohorts."
+  ],
+  "where": [
+   "Chapter three: where is it used? In any setting where an omics profile is turned into a decision rule for individual samples. The page gives six examples.",
+   "Immuno-oncology: response to checkpoint inhibitors. IFN gamma and T-cell-inflamed expression profiles, for example an 18-gene expression profile, known as a GEP, predict response to anti PD-1. Many such signatures are prespecified gene-set scores rather than lasso selections. Breast cancer: recurrence scores and subtypes. Oncotype DX, with 21 genes, and PAM50, also sold as Prosigna, lock their genes, their normalisers and their algorithm, and use reference samples on every run. That is exactly the locking described in step 5. Diagnostics: tissue of origin and cancer detection. Penalised classifiers on expression or DNA methylation panels assign tumour type, or detect cancer from cell-free DNA.",
+   "Infectious disease: host-response signatures. Small panels of blood transcripts distinguish bacterial from viral infection, or active from latent tuberculosis. Toxicology: predicting drug toxicity. Expression signatures from treated cell lines or animal tissue classify compounds as likely to be toxic to the liver, or not. And microbiome and proteomics: case versus control classifiers. Random forests or the lasso are applied to taxa or protein abundances, and the same rules about leakage and validation apply to any high-dimensional assay.",
+   "The chapter also says when not to use a classifier. First, when the question is which genes differ between groups; then use differential expression with control of the false discovery rate. Second, when the outcome is time to an event; then use Cox regression, which is the next step in the series. Third, when there are too few events to both select genes and validate; with 57 responders, a prespecified score is often the better choice. And fourth, when the cohort is treated with only one drug, so that a predictor of response cannot be distinguished from a marker of prognosis without a control arm."
+  ],
+  "how": [
+   {
+    "say": "Chapter four: how it works. Six steps lead from cross-validating a whole pipeline to a locked model tested in a new centre.",
+    "at": ".ch-sub"
+   },
+   {
+    "say": "Step 1: cross-validate the whole pipeline, not only the final fit. The pipeline is everything that turns training data into a prediction rule: the gene selection, the means and standard deviations used for standardisation, the penalty lambda, and the model weights. In k-fold cross-validation, the patients are split into k folds. Each fold is held out once, while the entire pipeline is rerun on the other k minus 1 folds. Each patient is then scored by a rule that never saw them.",
+    "at": "step 1"
+   },
+   {
+    "say": "One AUC is then computed from these out-of-fold scores. AUC stands for the area under the ROC curve, and it is the probability that a randomly chosen responder scores above a randomly chosen non-responder; 0.5 equals chance. And when lambda, or the number of genes, is also tuned by cross-validation, that tuning loop has to run inside each outer training set. A loop inside a loop: that is nested cross-validation.",
+    "at": "step 1"
+   },
+   {
+    "say": "The figure for this step asks: which patients does the gene-selection step see? It has two panels side by side, one titled leaky, selection before cross-validation, and one titled nested, selection inside each fold. Each panel has five rows, one per round of 5-fold cross-validation over the 177 patients, and each row is a strip of 177 small cells, one per patient. The coloured cells in a row are that round's test fold, about 35 patients. Above each row a dark bar shows which patients the gene selection used. In the leaky panel the bar runs the full width, so it includes the test fold. In the nested panel the bar has a gap exactly where the test fold sits. A Play folds button steps through the rounds, highlighting the current one, and a readout shows the round, the number of test patients, and how many of them selection saw: all of them in the leaky scheme, none in the nested scheme.",
+    "at": "step 1"
+   },
+   {
+    "say": "Step 2: select genes with a penalty, the lasso and the elastic net. The lasso fits a logistic regression while penalising the sum of the absolute coefficients: lambda times the sum of the absolute betas. The genes are standardised first, so the penalty treats them all equally. A strong penalty sets every coefficient to zero, and as lambda weakens, genes enter the model one by one. The path is the set of fits over a grid of lambda values, and lambda is chosen by cross-validated AUC.",
+    "at": "step 2"
+   },
+   {
+    "say": "The one-standard-error rule picks the strongest penalty whose AUC is within one standard error of the best AUC. Because a stronger penalty means fewer genes, this rule favours smaller panels. The elastic net adds a ridge term to the lasso penalty: one minus alpha, divided by 2, times the sum of the squared betas. Here alpha is the mixing weight between the lasso and ridge parts. The ridge part makes correlated genes share the weight, instead of one of them being chosen.",
+    "at": "step 2"
+   },
+   {
+    "say": "The figure is the regularisation path, in two parts sharing the same horizontal axis, which is lambda on a log scale, strong on the left and weak on the right. The top part shows one line per gene, tracing that gene's coefficient, per standard deviation, as lambda weakens. The 70 genes that enter first are drawn, coloured by the group they were planted in by the simulation. The bottom part shows the cross-validated AUC at each lambda, with a band of plus or minus one standard deviation, and the best point and the one-standard-error point are labelled. You can choose lasso or elastic net with alpha equal to 0.5, drag the lambda slider, press Sweep to animate the path, or jump to the one-standard-error choice. Readouts show lambda, the number of non-zero genes, the cross-validated AUC, and how many of the 12 IFN gamma module genes are in, and the selected genes are listed below, largest coefficient first.",
+    "at": "step 2"
+   },
+   {
+    "say": "What the path shows. The lasso's AUC rises from 0.5 to 0.829 at 3 genes, then declines as filler genes enter, down to 0.754 with 107 genes. That decline is overfitting. The one-standard-error rule keeps 2 genes, CXCL10 and IDO1, both from the planted IFN gamma module of 12 correlated genes. But which members of the module get chosen is unstable. When the lasso is refitted on 100 random halves of the patients, the most frequent gene, IDO1, is selected in only 57 percent of fits. Meanwhile, on average 1.60 of the 1.68 genes selected per fit belong to the IFN gamma module. So the module is stable; the choice of member within it is not.",
+    "at": "step 2"
+   },
+   {
+    "say": "Step 3: the leakage trap, selection outside the folds. The pipeline here is: choose the top k genes by absolute t statistic, standardise, and fit an L2-penalised, that is ridge, logistic regression, with lambda tuned by an inner cross-validation. This is run as 5-fold cross-validation repeated 8 times. In the leaky scheme, the genes are chosen once, on all 177 patients, and only the model fit is cross-validated. In the nested scheme, selection runs inside each training fold. And as a null check, the same procedure is run on permuted labels, where the true AUC is 0.5.",
+    "at": "step 3"
+   },
+   {
+    "say": "The figure, the leakage trap measured, has two panels. On the left are the out-of-fold ROC curves, from the first repeat, at the chosen number of genes k: the true-positive rate against the false-positive rate, one curve for each scheme. On the right is the mean cross-validated AUC against k, for both schemes, with a band of plus or minus one standard deviation, and small dots for the individual repeats. Solid lines are real labels and dashed lines are permuted labels, and a faint horizontal line marks chance at 0.5. You can switch between real and permuted labels and slide k; a readout gives the leaky AUC, the nested AUC, and the optimism, meaning leaky minus nested.",
+    "at": "step 3"
+   },
+   {
+    "say": "The results. With permuted labels and k equal to 200, leaky cross-validation reports an AUC of 0.96, for labels that are pure noise. Nested cross-validation stays between 0.47 and 0.54 for every k, which is where it should be. With real labels, the two schemes agree at k equal to 5, 0.84 against 0.83, because any training fold finds the same IFN gamma genes. But they diverge at k equal to 200, 0.88 for leaky against 0.76 for nested. And the honest curve is highest at k equal to 5: here a small panel is also the more accurate one.",
+    "at": "step 3"
+   },
+   {
+    "say": "Check yourself. A study standardises all genes, removes batch effects with ComBat, and filters to the 500 most variable genes, all on the full cohort, before running nested cross-validation. Which of these steps leak? The answer: only steps that use the outcome create the large optimism shown above. Variance filtering and standardisation do not use the labels, so their leakage is small. ComBat with response as a protected covariate does use the labels, and can inflate accuracy. But for a model that will score new patients one at a time, every step must be re-estimable from the training data alone, so all three belong inside the pipeline.",
+    "at": "step 3"
+   },
+   {
+    "say": "Step 4: compare models on the same folds, including a prespecified score. Four candidates were evaluated with 5 repeats of the same nested 5-fold cross-validation, with an inner 3-fold cross-validation for tuning. The first is a prespecified IFN gamma score: the mean of the 12 module genes, chosen before seeing these data, used in a one-feature logistic regression. The others are the lasso, a random forest, and gradient boosting. Because all four share the same folds, the comparison is paired, which removes fold-to-fold noise. Calibration is assessed with the calibration slope: 1 is ideal, below 1 the predictions are too extreme, and above 1 they are too timid.",
+    "at": "step 4"
+   },
+   {
+    "say": "The figure, discrimination and calibration of four candidates, has two panels. On the left, the out-of-fold AUC for each model, one dot per repeat of the whole nested cross-validation, with a bar marking the mean. On the right, a reliability diagram for the selected model: patients are grouped into equal-sized groups by predicted probability, and each group's mean predicted probability is plotted against its observed response rate. Points on the diagonal mean the model is calibrated. A menu selects the model, and readouts give its mean AUC with standard deviation, its calibration slope, its Brier score, and, for the three models other than the lasso, the paired difference in AUC against the lasso and in how many repeats it was better.",
+    "at": "step 4"
+   },
+   {
+    "say": "The results. The mean AUCs span only 0.044, from 0.791 to 0.834, and the highest belongs to the prespecified IFN gamma score, which involves no gene selection at all. The signal in this simulation is additive and carried by one correlated module, so flexible learners have nothing extra to find, and data-driven selection only adds variance. Calibration differs more than AUC. The slopes are 0.99 for the IFN gamma score, 0.76 for the lasso, 1.41 for the random forest, and 0.48 for boosting. So the random forest is too timid, and boosting far too extreme.",
+    "at": "step 4"
+   },
+   {
+    "say": "There is also a further, smaller source of optimism: reporting the best-looking tuning configuration instead of the nested estimate. Comparing the best grid point with the nested estimate: for the lasso, 0.82 against 0.81; for the random forest, 0.82 against 0.82; and for boosting, 0.79 against 0.79. Small here, but it is the same mistake as leakage, choosing on the data you report.",
+    "at": "step 4"
+   },
+   {
+    "say": "Step 5: lock the model and validate it externally. Nested cross-validation estimates the performance of the procedure, and the genes it picks may differ from fold to fold. The deliverable is something else: one model, refitted on all the discovery patients and then locked. Every element that turns raw data into a decision is written down before the validation outcomes are seen. The page shows this as a model card, a table of locked elements.",
+    "at": "step 5"
+   },
+   {
+    "say": "The genes: CXCL10 and IDO1, chosen by the lasso with the one-standard-error rule. The weights: an unpenalised refit on those two genes, giving 0.72 for CXCL10 and 0.84 for IDO1, per standard deviation. The lasso's own coefficients, 0.08 and 0.35, are shrunk towards zero, which is why they are refitted. The preprocessing: log 2 CPM, then a z-score using the discovery means, 7.80 and 7.82, and standard deviations, 1.17 and 1.12. The linear predictor: minus 1.09, plus 0.72 times the z-score of CXCL10, plus 0.84 times the z-score of IDO1. And the cut-off: a predicted probability of response of at least 0.20, chosen by the Youden index on the internal cross-validation predictions.",
+    "at": "step 5"
+   },
+   {
+    "say": "The figure compares internal and external performance of the locked model. A menu chooses the cohort, and how the Centre C data are fed to the model: for example frozen, with bridging-sample offsets, or re-standardised within Centre C. On the left is the ROC curve, with the internal cross-validation curve in grey as a reference. On the right is calibration in five equal-sized groups, mean predicted probability against observed response rate, with a dashed vertical line at the frozen cut-off. Readouts give the AUC with its 95 percent confidence interval, the mean predicted against observed, the calibration-in-the-large, the calibration slope, and the sensitivity and specificity at the cut-off.",
+    "at": "step 5"
+   },
+   {
+    "say": "The AUC ladder: apparent 0.85, internal cross-validation 0.83, and Centre C 0.89, with a 95 percent confidence interval from 0.83 to 0.94. So the external AUC is higher than the internal one. That does not indicate a better model. Centre C enrolled more desert tumours, 48 of 120, against 52 of 177 in discovery, and desert tumours are easy to classify as non-responders. Discrimination depends on case mix.",
+    "at": "step 5"
+   },
+   {
+    "say": "Calibration is a separate matter. A per-gene technical offset at a new centre shifts every patient's score by the same amount, which leaves the AUC unchanged but moves the probabilities. For the two locked genes the Centre C shift is small, so the drift is modest. Frozen, the mean prediction is 0.28 against 0.27 observed, with a calibration-in-the-large of minus 0.13. With the offset estimated from bridging samples, meaning the same RNA sequenced at both centres, the mean prediction is 0.27. Models that sum many genes accumulate larger offsets, as step 6 shows.",
+    "at": "step 5"
+   },
+   {
+    "say": "Two tempting alternatives are ruled out. Re-standardising within Centre C gives a mean prediction of 0.31, but it makes each patient's score depend on the rest of the cohort, so it is no longer a locked model. And recalibrating on the Centre C outcomes is legitimate model updating, but the updated model then needs a new validation cohort of its own.",
+    "at": "step 5"
+   },
+   {
+    "say": "Step 6: the classifier lab: build, cross-validate and validate. The lab runs the pipeline live on the 177 discovery patients, using uncorrected log CPM of all 1,933 genes. It either selects the top k genes by absolute t statistic or uses the prespecified IFN gamma score, standardises with training-fold statistics, and fits a ridge-penalised logistic regression with penalty lambda. The 5-fold cross-validation estimate is then compared with the AUC of the final model, refitted on all discovery patients, in the 120 Centre C patients with their real outcomes. Lambda is set by hand here; in a full analysis it would be tuned in an inner loop.",
+    "at": "step 6"
+   },
+   {
+    "say": "The controls choose the genes, top k or the prespecified score; k, from 1 to 50; whether selection is done once on all patients, the leaky option, or inside each training fold, the nested option; real or permuted labels; and the ridge lambda, from 0.1 to 100. There are also buttons for a new permutation and to clear the history. On the left of the figure are the ROC curves of the current run, out-of-fold in discovery as a dashed line, and in Centre C as a solid line. On the right, every configuration tried so far is plotted as a point: the cross-validation estimate on the x axis against the Centre C result on the y axis. Points below the diagonal were optimistic, and the plot is labelled to say so. Open markers are permuted labels, and hovering a point shows its settings.",
+    "at": "step 6"
+   },
+   {
+    "say": "A table suggests what to try, what you see, and what it means. First, the prespecified IFN gamma score. You see a cross-validation AUC of 0.84 and a Centre C AUC of 0.88. There is no data-driven selection, so nothing can leak. Centre C scores higher than the cross-validation estimate because of its case mix, as in step 5, not because the estimate was pessimistic by design. Second, the top 20 genes, nested and then leaky. Nested gives 0.80 in cross-validation and 0.88 in Centre C; leaky gives 0.82 and 0.88. Selecting on all patients raises the cross-validation estimate without improving the model. The final model, and therefore the Centre C result, is identical in both schemes: only the estimate changes.",
+    "at": "step 6"
+   },
+   {
+    "say": "Third, the top 50 genes with permuted labels, leaky and then nested. Leaky gives a cross-validation AUC of 0.93 and a Centre C AUC of 0.54; nested gives 0.42 and 0.54. So leaky cross-validation reports a predictive model built on random labels, while nested cross-validation and Centre C return values near 0.5. The permutation null is the simplest check for leakage. Fourth, the top 50 genes, nested, with lambda going from 0.1 to 100. Cross-validation goes from 0.71 to 0.82, and Centre C from 0.70 to 0.89. A stronger penalty helps when many genes are noise, because shrinkage reduces the variance of the weights. Note that ridge shrinks the weights but keeps every selected gene.",
+    "at": "step 6"
+   },
+   {
+    "say": "Fifth, press new permutation several times, with the top 50 genes. Over permutations 1 to 4, leaky cross-validation ranges from 0.72 to 0.93, nested cross-validation from 0.36 to 0.52, and Centre C from 0.47 to 0.64. Each permutation is one draw from the null, and the leaky estimate is above 0.5 in every draw. Nested values somewhat below 0.5 are expected on null data: with the labels fixed in total, each training fold is slightly enriched for the class its test fold lacks, which pushes predictions the wrong way.",
+    "at": "step 6"
+   },
+   {
+    "say": "And sixth, compare the mean predicted probability with the observed response rate in Centre C. The IFN gamma score predicts 0.26 on average, the top 50 genes with lambda of 0.1 predict 0.77, and the observed rate is 0.27. The lab uses uncorrected data. A weakly penalised model on many genes adds up many small per-gene technical offsets between the centres, so its probabilities shift, even though its ranking, its AUC, is unaffected. An averaged score is far less exposed, as step 5 explained.",
+    "at": "step 6"
+   }
+  ],
+  "pitfalls": [
+   "Chapter five: pitfalls. For each common problem the page gives the symptom that gives it away, the cause, and a fix. There are eight.",
+   "One: selection outside the folds. The symptom is an excellent cross-validation AUC with a poor external AUC. The cause is genes chosen on all patients before cross-validation; in step 3, random labels reach an AUC of 0.96 this way. The fix: put every outcome-dependent step inside the pipeline, using for example a scikit-learn Pipeline, tidymodels, or mlr3, and run a permutation null.",
+   "Two: tuning on the reporting folds. The symptom is that the reported model is the best of many. Reporting the best grid point, or the best of several learners, from the same cross-validation is optimistic; in step 4, the lasso gives 0.82 against 0.81. The fix: nested cross-validation for the whole selection-and-tuning procedure, and prespecify the primary model.",
+   "Three: correlated genes. The symptom is a different gene list on every rerun. The lasso picks one member of a correlated module almost at random; the most stable gene is selected in only 57 percent of half-samples. The fix: report the module or a stability frequency, use the elastic net, or use a prespecified gene-set score.",
+   "Four: reading coefficients as importance. The symptom is a claim that gene X is the key driver. In an 8-gene logistic model, removing CXCL10, which has a weight of 0.50, moves its weight onto correlated genes: CXCL9 goes from 0.30 to 0.47, GZMB from 0.23 to 0.38, and CD274 from 0.15 to 0.26. The fix: treat weights as properties of the model, not of the biology. Causal claims need experiments.",
+   "Five: calibration drift. The symptom is probabilities that are off in a new centre. In the lab, a weakly penalised 50-gene model ranks Centre C patients with an AUC of 0.70, but its mean predicted probability there is 0.77, against 0.27 observed. The fix: report calibration alongside AUC, use bridging or reference samples, and treat recalibration as model updating that requires a new validation.",
+   "Six: cohort-wise preprocessing. The symptom is that the validation set is normalised as a batch. Z-scoring, ComBat or quantile normalisation across the validation cohort uses the other validation patients, and cannot be applied to a single new patient. The fix: freeze the preprocessing parameters together with the model.",
+   "Seven: too few events. The symptom is wide confidence intervals. There are 57 responders in discovery and 32 in Centre C, and the external AUC interval spans 0.83 to 0.94, too wide to separate a good biomarker from a mediocre one. The fix: plan the validation sample size, where 100 or more events is a common target, and always report intervals.",
+   "And eight: prognostic versus predictive. The symptom is a claim that the marker predicts benefit from anti PD-1. All patients here received the drug, so a marker that separates responders from non-responders in a single arm may only indicate a better prognosis. The fix: a predictive claim needs a treatment-by-marker interaction in a randomised or controlled comparison, which is the subject of the next step."
+  ],
+  "recap": [
+   "Chapter six: the recap. Here are the key points of this lesson.",
+   "A biomarker classifier is a whole pipeline: gene selection, preprocessing, tuning and the model. Cross-validation must repeat all of it in every fold. Selection outside the folds is the classic leak: with thousands of genes, random labels reach a high cross-validated AUC, and a permutation null detects it.",
+   "The lasso selects a sparse panel, the one-standard-error rule favours smaller panels, and the elastic net keeps correlated genes together. Genes selected from a correlated module are interchangeable, so report the module or its stability, not a single gene.",
+   "Nested cross-validation estimates the procedure. Tune and compare models inside it, on shared folds, and report the spread across repeats. A prespecified score is a strong baseline; here it matches or beats data-driven selection.",
+   "Lock the genes, preprocessing, weights and cut-off before validation. External AUC measures ranking; calibration shows whether the probabilities transfer. Discrimination depends on case mix, and predictive, meaning treatment-specific, claims need a control arm.",
+   "Finally, the page shows the method in code, in Python and in R. The principle: every step that uses the data goes into one pipeline object, which the outer cross-validation loop refits on each training fold. In Python, a scikit-learn pipeline chains a standard scaler and an elastic-net logistic regression, with an L1 ratio of 0.5. A grid search over the regularisation strength, with an inner 3-fold stratified cross-validation scored by AUC, wraps that pipeline, and an outer 5-fold stratified cross-validation produces out-of-fold probabilities, from which the nested AUC is printed. A permutation test then repeats the whole procedure on shuffled labels, 100 times, which is slow because it refits everything. Finally, the model is refitted once on all discovery patients, locked, and applied unchanged to the external cohort to print the external AUC.",
+   "The R version does the same with glmnet and pROC. It makes 5 outer folds, and in each one runs the glmnet cross-validation function with alpha of 0.5 and an inner 3-fold cross-validation scored by AUC, using only the training fold to pick lambda, then predicts the held-out fold at the one-standard-error lambda. The AUC of those predictions is the nested estimate. A final cross-validated glmnet fit on all the data gives the locked genes and weights, which are applied to the external cohort. A comment points to tidymodels or mlr3 for a full nested pipeline with tuning.",
+   "That is the end of this lesson. The next step in the bulk RNA-seq series turns to survival analysis and risk scores, where the outcome is time to an event."
+  ]
+ },
+ "revision": {
+  "what": [
+   "Quick revision: biomarker classifier and nested cross-validation. A biomarker classifier is a fixed rule from gene expression to a predicted probability, here of response to anti PD-1. It combines feature selection, choosing a few of 1,933 genes, with a model, usually penalised logistic regression. The hard part is an honest accuracy estimate. The study: 177 discovery patients, 57 responders, and 120 Centre C patients for external validation.",
+   "Key terms: cross-validation splits patients into folds, trains on all but one and scores the held-out fold; nested cross-validation runs selection and tuning in an inner loop inside each outer training fold; leakage is test information reaching a training step; a locked model freezes genes, preprocessing, weights and cut-off before validation; external validation applies it unchanged to an independent cohort."
+  ],
+  "why": [
+   "With far more genes than patients, a model can fit random labels: shuffled labels give an apparent AUC of 1.00, a leaky cross-validation AUC of 0.93, and 0.54 in Centre C. Only an estimate where test patients play no part in any step, including selection, is honest.",
+   "Approaches ranked: selecting genes on all patients and then cross-validating is optimistic, often severely; a prespecified score has nothing to leak; selection inside nested cross-validation is honest; adding a locked external test also shows transportability."
+  ],
+  "where": [
+   "Uses: checkpoint-inhibitor response signatures, breast cancer recurrence scores such as Oncotype DX and PAM50, tissue of origin, infection host-response panels, toxicology, microbiome and proteomics. Not for finding differential genes, time-to-event outcomes, very few events, or single-arm predictive claims."
+  ],
+  "how": [
+   {
+    "say": "Cross-validate the whole pipeline: selection, scaling, tuning and fit are rerun in every fold; tuning inside each training fold is nested cross-validation.",
+    "at": "step 1"
+   },
+   {
+    "say": "The lasso sets most coefficients to zero; the one-standard-error rule keeps 2 genes, CXCL10 and IDO1, from the 12-gene IFN gamma module. The module is stable, the member chosen is not. The elastic net keeps correlated genes together. The lasso's AUC peaks at 0.829 with 3 genes and falls to 0.754 with 107: overfitting.",
+    "at": "step 2"
+   },
+   {
+    "say": "Leakage: with permuted labels and 200 genes, leaky cross-validation reports 0.96, while nested stays near 0.5. Run a permutation null. With real labels, leaky and nested agree at 5 genes, 0.84 against 0.83, but diverge at 200, 0.88 against 0.76; the honest optimum is the small panel.",
+    "at": "step 3"
+   },
+   {
+    "say": "On shared folds, the prespecified IFN gamma score has the best mean AUC, 0.834; calibration slopes differ more than AUC. Slopes: 0.99 for the IFN gamma score, 0.76 lasso, 1.41 random forest, 0.48 boosting; below 1 is too extreme, above 1 too timid.",
+    "at": "step 4"
+   },
+   {
+    "say": "Lock genes, weights, preprocessing and cut-off. Internal AUC 0.83, Centre C 0.89, higher because of case mix. Technical offsets move probabilities, not AUC. Frozen, the mean prediction is 0.28 against 0.27 observed. Re-standardising within the new cohort breaks the lock, and recalibration needs a new validation.",
+    "at": "step 5"
+   },
+   {
+    "say": "In the lab, leaky selection inflates the estimate, not the model; a weak penalty on many genes miscalibrates in a new centre.",
+    "at": "step 6"
+   }
+  ],
+  "pitfalls": [
+   "Pitfalls and fixes: selection outside the folds, fixed by putting every outcome-dependent step in the pipeline and running a permutation null; tuning on the reporting folds, fixed by nested cross-validation and a prespecified primary model; unstable genes from correlated modules, so report the module or stability; reading coefficients as importance, since removing CXCL10 moves its weight to correlated genes.",
+   "Also: calibration drift, so report calibration and use bridging samples; cohort-wise preprocessing, so freeze preprocessing parameters; too few events, 57 responders and 32 in Centre C, so plan for 100 or more events and report intervals; and prognostic versus predictive, since a predictive claim needs a control arm."
+  ]
+ }
+}

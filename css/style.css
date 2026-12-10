@@ -260,7 +260,7 @@ pre.code { margin: 0; padding: 12px 14px; font-family: var(--mono); font-size: 1
 .lesson-nav .ll-open.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .lesson-nav button[aria-current="step"] { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); font-weight: 600; }
 .ll-bar { position: fixed; z-index: 12; bottom: 0; left: 290px; right: 0; background: var(--surface); border-top: 1px solid var(--border); box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08); padding: 8px 20px; font-size: 14px; }
-.ll-bar[hidden], .ll-settings[hidden], .ll-msg[hidden] { display: none; }
+.ll-bar[hidden], .ll-settings[hidden], .ll-msg[hidden], .ll-field[hidden], .ll-note[hidden] { display: none; }
 .ll-row, .ll-settings { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; max-width: 1100px; }
 .ll-transport { display: flex; align-items: center; gap: 4px; }
 .ll-btn { width: 34px; height: 34px; display: inline-grid; place-items: center; padding: 0; border-radius: 50%; border: 1px solid var(--border); background: var(--surface-2); color: var(--ink); cursor: pointer; }

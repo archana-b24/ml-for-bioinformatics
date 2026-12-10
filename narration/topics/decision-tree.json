@@ -1,0 +1,205 @@
+{
+ "explain": {
+  "what": [
+   "Decision trees. A decision tree is a model that classifies a sample by asking a short series of yes or no questions about its measurements. A typical question is: is the IFN gamma score at least 5.96? Each question is chosen to separate the outcomes as cleanly as possible. The result can be read in two ways: as a flowchart that a sample walks down, or as a list of if-then rules. Both readings describe exactly the same model.",
+   "The running example is the same as on every page. It is a simulated study of 180 lung cancer patients treated with an anti PD-1 immunotherapy. Only 63 of the 180, 35 percent, responded. For each patient there is a tumour biopsy, with gene expression, mutations and PD-L1 staining, plus basic clinical data. A further 120 patients from a third hospital are kept aside for validation. Because the data are simulated, the true rule behind response is known, and every model can be checked against it.",
+   "The question for this page is: can a short series of yes or no questions on the biopsy measurements sort patients into groups with clearly different response rates, and how far can that be trusted? Under the study card there is a panel to peek at the first ten patients and what each column means. As a brief reminder: the IFN gamma score measures interferon gamma and cytotoxic gene activity, TMB counts mutations per megabase, the CAF score measures the fibroblast stroma that keeps T cells out, PD-L1 is the staining percentage, CD8 is the share of cytotoxic T cells, proliferation measures cell-cycle genes, and then come age, sex, smoking and centre.",
+   "Chapter one: what is a decision tree? In one line: a flowchart of threshold questions, learned from labelled examples. A decision tree is a classifier, and it also exists in a regression form for numeric outcomes. Starting at the top, a sample answers one question about one measurement and follows the matching branch to the next question, until it reaches an end point. That end point predicts an outcome. The tree is learned from data: at each step, the algorithm selects the measurement and the cut-off that best separate responders from non-responders among the patients that reached that step.",
+   "The diagram on the page shows a tree of at most three levels, fitted to the 180 discovery patients, and the route taken by one patient. Each box is a question, labelled with the measurement and cut-off, and with the number of patients who reach it and their response rate. The bar under each box shows the mix of non-responders, in blue, and responders, in orange. The left branch from a box is the answer no, and the right branch is yes. The outlined boxes are the route of this patient, and hovering over a box shows its counts and its impurity, a measure of mixing explained in step 2.",
+   "Here is the route of patient P001. Every box asks whether a measurement is at least its cut-off. Their IFN gamma score is 8.66, so the first question, is IFN gamma at least 5.96, is answered yes. Next, their CAF score is 2.32, so the question, is CAF at least 5.28, is answered no: CAF is less than 5.28, the low-stroma branch. Then their CD8 value is 16.00, so the question, is CD8 at least 28.35, is also answered no: CD8 is less than 28.35. The end point they reach contains 69 discovery patients, of whom 74 percent responded, so the tree predicts a responder. P001 did respond.",
+   "A table of key terms ties each word to the study. A node is one question, or one end point, in the tree, together with the group of patients that reaches it. The root node at the top holds all 180 patients, of whom 35 percent responded. A split, also called a test, is a question of the form: is this feature at least this threshold? In our study the first split is IFN gamma at least 5.96. The threshold is the cut-off in a split, chosen from the observed values; for the root split it is 5.96.",
+   "A leaf is an end point, where no further question is asked. It predicts the majority class and reports the share of that class in its group. The tree here has 7 leaves at a depth of at most 3. Depth is the number of questions on the longest route from the root to a leaf, which is 3 here. Impurity measures how mixed the outcomes in a node are. It is 0 when all patients have the same outcome, and step 2 defines it fully. The Gini impurity of the root is 0.455. Finally, a rule is the conjunction of the answers along one route, read as if this and this, then that. The rules of the tree are listed in step 3."
+  ],
+  "why": [
+   "Chapter two: why do we need it? This chapter asks what a model for a clinical outcome can be asked to provide, and where the alternatives fall short. Beyond predictive accuracy, a model is often required to do three things. First, be readable: a clinician or reviewer can check a short list of if-then rules directly, without software. Second, handle several marker types without preparation. Thresholds work on any numeric or yes or no measurement, on any scale, without standardisation or a log transformation, because only the order of the values matters. Third, allow the effect of one marker to depend on another, which is called an interaction, without specifying that interaction in advance.",
+   "A worked example compares a tree with one fixed cut-off and with logistic regression. A single hand-picked cut-off, IFN gamma at least 6, calls 82 patients responders, with a sensitivity of 87 percent and a specificity of 77 percent. A tree chooses the cut-off itself: a one-question tree on IFN gamma places it at 5.96. It then keeps asking questions inside each group. A three-level tree on IFN gamma, TMB and CAF reaches a validation AUC of 0.816, against 0.888 for logistic regression on the same three measurements. And the tree's output takes only 7 distinct values, one per leaf, whereas logistic regression returns a different probability for every patient.",
+   "The page then compares four approaches in a table, on readability, interactions, the shape of the risk surface, and the data needed. A single cut-off on one marker is readable as one rule, cannot represent interactions, has no risk surface to speak of, shown as not applicable, and needs tiny amounts of data. A decision tree is readable as a few rules, finds interactions automatically, gives a piecewise constant risk surface, meaning flat steps, and needs small to moderate data, with the warning that it is unstable.",
+   "Logistic regression is read as weights, not rules. It handles interactions only if they are written into the model, gives a smooth risk surface, and needs small to moderate data. Random forests or boosting are not readable as rules, because they combine hundreds of trees. They do find interactions, give a risk surface with finer steps, and need moderate to large amounts of data. So the single tree sits between the one-cut-off rule and the ensembles: more flexible than the first, more readable than the second."
+  ],
+  "where": [
+   "Chapter three: where is it used? The page describes settings where a transparent sequence of threshold decisions is useful, either directly or as a building block. There are eight cards.",
+   "Clinical decision rules, as bedside and triage flowcharts. Many published clinical rules are tree-shaped: a few yes or no questions on age, a laboratory value or a symptom lead to a risk group. Trees fitted with CART, through the R package rpart or scikit-learn, are a standard way to derive such rules from cohort data. Flow and mass cytometry, for gating. Manual gating is itself a tree: a sequence of thresholds on marker intensities that isolates a cell population. Tree learners can reproduce or suggest gating strategies from labelled cells.",
+   "Patient stratification, finding subgroups with different outcomes. Survival trees and conditional-inference trees, such as ctree in R, search for subgroups defined by a few markers with different response or survival, like the groups on this page. Variant and read quality control, with filtering rules. Hard filters on quality, depth and strand-bias metrics are hand-written trees. Learned filters for variant calls and for low-quality reads can use tree models, with the splits available for audit.",
+   "Ensembles, meaning random forests and boosting. Random forests, XGBoost and LightGBM combine many trees and are among the strongest methods for tabular data, such as expression panels or methylation sites. The single tree on this page is their building block. Interpretation, through surrogate models. A small tree fitted to the predictions of a complex model gives an approximate, readable summary of what that model does. The approximation should be checked against the model it explains.",
+   "Biomarker cut-offs: where to place a threshold. A one-split tree is a method for choosing a cut-off, for example for PD-L1 staining or a gene-signature score. The cut-off should be validated on independent patients, since it is selected to fit the training data. And outside biology: credit, fraud and churn. Scorecards and rule engines in lending and fraud detection have long been derived from trees, because the decisions have to be explained.",
+   "The chapter ends with when not to use a single tree. First, when the signal is smooth and additive across several markers: a weighted sum is then more efficient and more stable, as steps 4 and 5 show. Second, when the cohort is small and stable estimates are needed. Third, when probabilities must be finely graded, since a tree returns one value per leaf. And fourth, when the best accuracy matters more than readability; then use an ensemble of trees, or boosting."
+  ],
+  "how": [
+   {
+    "say": "Chapter four: how it works. The chapter has six steps: one question; how a question is scored; growing a tree and reading its rules; interactions; depth, pruning and instability; and finally a tree lab.",
+    "at": ".ch-sub"
+   },
+   {
+    "say": "Step 1: one yes or no question. Take one measurement, the IFN gamma score, and one cut-off, called t. The question, is IFN gamma at least t, divides the 180 patients into two groups. A good question gives groups whose response rates differ strongly. The overall response rate is 35 percent, so a useful split should give one group well below that and one well above it.",
+    "at": "step 1"
+   },
+   {
+    "say": "The figure, called moving the cut-off, is a histogram of IFN gamma scores on the log 2 expression scale. For each bin of the score, responders are drawn as orange bars above the axis, and non-responders as blue bars below it. A vertical line marks the cut-off, which you can move with a slider or jump to the best value with a button, and the shaded side is the no group. Readouts give the response rate and impurity of each group. The caption defines Gini impurity: for a group where p is the share of responders, the Gini impurity is 2 times p times 1 minus p. That is 0 for a pure group, and 0.5, its maximum, for an even mix.",
+    "at": "step 1"
+   },
+   {
+    "say": "At the best cut-off, 5.96, the no group has 98 patients, of whom 8 percent responded, and the yes group has 82 patients, of whom 67 percent responded. That is a strong separation. If you move the cut-off towards either end, one group becomes very small and the other stays large and mixed, so the weighted impurity climbs back towards the starting value of 0.455, the impurity before any split.",
+    "at": "step 1"
+   },
+   {
+    "say": "Step 2: scoring a question, with impurity and the best cut-off. To compare questions, each group gets an impurity value, and a question is scored by the size-weighted average impurity of the two groups it creates. The split with the lowest score, which is the largest reduction compared with the parent, is chosen. Two standard impurity measures are used. Gini is 2 times p times 1 minus p. Entropy is minus p times log base 2 of p, minus 1 minus p times log base 2 of 1 minus p. Both are 0 for a pure group and largest for a 50 to 50 mix, half responders and half not. The misclassification error, the smaller of p and 1 minus p, is also shown for comparison.",
+    "at": "step 2"
+   },
+   {
+    "say": "The page writes the score as two formulas. The weighted impurity is the number of patients in the no group times its impurity, plus the number in the yes group times its impurity, all divided by n, the number of patients in the parent. The impurity reduction is the impurity of the parent minus that weighted impurity. So a good split is one whose children are, on average per patient, much purer than the parent.",
+    "at": "step 2"
+   },
+   {
+    "say": "The figure has two panels, with menus to choose the feature and the impurity measure. On the left is the impurity curve: impurity on the vertical axis against the share of responders in a group, p, on the horizontal axis. It is a hump, zero at both ends and highest in the middle. Three points are marked on it: the parent and the two children. A dashed chord joins the two children, and the weighted average of the children lies on that chord directly below the parent. The vertical gap between the parent and that point is the impurity reduction. On the right, the weighted impurity is plotted for every possible cut-off of the chosen feature, with a horizontal line for the parent impurity before splitting. You can hover or click to select a cut-off, and a cross marks the best one.",
+    "at": "step 2"
+   },
+   {
+    "say": "Across all 9 measurements, the best first question is IFN gamma at least 5.96, with a weighted Gini of 0.283. Next come CD8 at least 8.45, with 0.302, and PD-L1 at least 48 percent, with 0.352. For IFN gamma, Gini places the cut-off at 5.96 and entropy also at 5.96; the choice of impurity measure rarely changes a tree much. The number of candidate cut-offs per feature is the number of distinct observed values minus one. So a continuous marker such as IFN gamma has 144 candidates, and a yes or no marker such as Centre B has just one.",
+    "at": "step 2"
+   },
+   {
+    "say": "Check yourself. Why is the average of the two child impurities weighted by group size? Answer: without weighting, a cut-off that isolates two patients in a pure group and leaves all the other patients mixed would appear as good as one that improves everyone. Weighting makes each patient count equally: the score is the average impurity per patient after the split.",
+    "at": "step 2"
+   },
+   {
+    "say": "Step 3: growing the tree and reading its rules. Once the best first question is chosen, the same search is repeated separately inside each of the two groups, then inside each of their subgroups, and so on. This is greedy: every split is the best available at that point, without looking ahead to what later splits could achieve. Growth stops at a leaf when the group is pure, when it is too small to split, or when the maximum depth is reached. Here, a leaf must keep at least 5 patients.",
+    "at": "step 3"
+   },
+   {
+    "say": "The figure lets you grow the tree split by split. Each press of the grow button expands the leaf with the largest weighted impurity reduction; another button grows straight to depth 3, and a reset button starts over. The tree is drawn as boxes with their bars, and hovering over a box shows its counts and impurity. Below it, a table lists every current leaf as a rule, with the share of responders among the discovery patients, used to grow the tree, and among the independent validation patients from Centre C. Readouts show the number of leaves, the depth, and the training and validation performance.",
+    "at": "step 3"
+   },
+   {
+    "say": "Read the table as rules. The leaf with the highest response rate is: IFN gamma at least 5.96, and CAF less than 5.28, and CD8 less than 28.35. It holds 69 discovery patients, of whom 74 percent responded. The lowest is: IFN gamma less than 5.96, and TMB less than 17.2 mutations per megabase, and age less than 71. It holds 59 patients, of whom 2 percent responded. Notice that each branch is free to ask different follow-up questions: at the second level the tree uses TMB on the no side and CAF on the yes side. The depth-3 tree has a validation AUC of 0.790.",
+    "at": "step 3"
+   },
+   {
+    "say": "Step 4: interactions and the shape of the boundary. Because every branch is split on its own, a tree represents interactions without being told about them. A statement like high TMB matters only when IFN gamma is also high is simply a path of two questions. The price is the shape of the boundary. Every split is axis-aligned, a threshold on one measurement, so the regions are rectangles, and a diagonal trade-off between two measurements is approximated by a staircase. The figure uses IFN gamma and TMB only.",
+    "at": "step 4"
+   },
+   {
+    "say": "The figure is a scatter plot with the IFN gamma score on the horizontal axis and log 2 TMB, in mutations per megabase, on the vertical axis. The plane is divided into rectangles, one per leaf, each shaded by its share of responders, from blue for few to orange for many. Dots are the discovery patients. A dashed line, which can be switched on or off, is the boundary of logistic regression on the same two measurements, where the predicted probability equals 0.5. A depth slider, from 1 to 8, shows the partition refining: as depth grows, the rectangles get smaller and their edges form a staircase along the dashed diagonal.",
+    "at": "step 4"
+   },
+   {
+    "say": "In this cohort, the true response model is an additive function of IFN gamma, log 2 TMB and CAF, with no planted interaction. A straight boundary therefore suits the data, and logistic regression, with a validation AUC of 0.868, is at least as good as any depth of the tree; the best tree reaches an AUC of 0.834, at depth 4. The tree has to approximate the diagonal with steps. Where a real interaction or threshold effect exists, the comparison can reverse. Trees are not better in general; they are only able to represent interactions without being told about them.",
+    "at": "step 4"
+   },
+   {
+    "say": "Step 5: depth, overfitting, pruning and instability. If growth is not limited, the tree keeps splitting until every leaf is pure, which here takes 34 leaves and 12 levels. Such a tree reproduces the training labels, noise included, and generalises worse. There are two ways to limit it. Stop early, with a maximum depth or a minimum leaf size. Or grow fully and then prune. Cost-complexity pruning repeatedly removes the branch whose removal adds the least training error per leaf saved. That gives a sequence of smaller and smaller trees, from the full tree down to a single root.",
+    "at": "step 5"
+   },
+   {
+    "say": "The figure shows training and validation accuracy as the tree is made simpler. A menu chooses whether complexity is limited by maximum depth or by pruning, with a slider for each, and a button jumps to the cross-validated choice. On the left, accuracy is plotted against the number of leaves, with one line for training and one for validation; each step along the curve is one more level, or one more pruned branch. On the right is the fully grown tree drawn as dots: each dot is a node, its area shows the number of patients and its colour the share of responders. Faded nodes are removed by the current setting, and outlined dots are the resulting leaves. Validation means the independent Centre C patients, and readouts give the gap between training and validation accuracy.",
+    "at": "step 5"
+   },
+   {
+    "say": "The unpruned tree has 100 percent training accuracy and 72 percent validation accuracy: a gap of 28 points. Pruning to the size chosen by 5-fold cross-validation on the discovery patients alone gives a tree with just 2 leaves, with 81 percent training and 80 percent validation accuracy. The best validation accuracy anywhere on the pruning path is 81 percent, at 3 leaves. But choosing the size by looking at the validation patients would leak them into the model. And with 120 validation patients, one patient changes accuracy by 0.8 points, so the curve is noisy and small differences between neighbouring sizes should not be interpreted.",
+    "at": "step 5"
+   },
+   {
+    "say": "Check yourself. Why does training accuracy never decrease as the tree grows, while validation accuracy does? Answer: each extra split can only separate the training patients further, so training accuracy cannot fall. Late splits mostly fit noise in the training patients, and that noise does not carry over to new patients. Validation accuracy therefore flattens or drops.",
+    "at": "step 5"
+   },
+   {
+    "say": "The second half of step 5 is instability. A tree built greedily is sensitive to the sample. A small change in the data can alter the root split, and everything below it changes with it. This can be examined by drawing bootstrap resamples, meaning patients sampled with replacement to the same size as the original cohort, and refitting the tree on each.",
+    "at": "step 5"
+   },
+   {
+    "say": "The figure, refitting on bootstrap resamples, uses 100 resamples, with a menu for the tree depth and a button to draw a new set. On the left, a bar chart counts how many of the 100 resamples chose each feature for the first question. On the right, a histogram shows the validation AUC of each refitted tree as grey bars, with a line marking the tree fitted on the original discovery data. Readouts give the first question on the original data, how many resamples kept the same first feature, how many different first features appeared, and the range of the first cut-off.",
+    "at": "step 5"
+   },
+   {
+    "say": "The first question changes in some resamples because several measurements give almost the same impurity reduction: IFN gamma, CD8 and PD-L1 all reflect the same immune activity, and a few patients decide which one is marginally better. Even when the first question is the same, its cut-off and the questions below it vary, and the validation AUC of individual trees spans a wide range, as the readouts show. The rules read from a single tree should therefore not be treated as the only description of the data. Averaging many such trees, as random forests do, reduces this variance, which is the subject of the ensembles page.",
+    "at": "step 5"
+   },
+   {
+    "say": "Step 6: the tree lab, where you choose the measurements, the depth and the leaf size. Trees are fitted on the 180 discovery patients from Centres A and B, and evaluated on the 120 validation patients from Centre C. Logistic regression on the same measurements is shown as a reference. The controls are a checkbox for each measurement, preset buttons, a maximum depth slider, a minimum leaf size slider, and a choice between Gini and entropy.",
+    "at": "step 6"
+   },
+   {
+    "say": "The figure shows the fitted tree at the top, drawn as boxes when it has at most 8 leaves and as dots otherwise. Below it are ROC curves on the validation patients, plotting the true-positive rate, or sensitivity, against the false-positive rate, for the tree and for logistic regression with the same measurements. A tree has one point per distinct leaf probability, so its curve is a few straight steps, while the logistic curve is finely graded. Readouts give the leaves, the depth, the training and validation accuracy, and both validation AUCs.",
+    "at": "step 6"
+   },
+   {
+    "say": "A table suggests comparisons: what to try, what you see, and what it means. First, IFN gamma only, at depth 1. You see one question with a cut-off of 5.96, a validation AUC of 0.789 and an accuracy of 80 percent. This means a single split already captures most of the signal in a single marker, and the tree outputs only two probabilities. Second, the true three measurements, IFN gamma, TMB and CAF, at depth 3. The validation AUC is 0.816, against 0.888 for logistic regression. The planted effect is additive, so logistic regression ranks the validation patients better; the tree gives coarser, stepwise probabilities.",
+    "at": "step 6"
+   },
+   {
+    "say": "Third, PD-L1 only, at depth 2. The validation AUC is 0.745, compared with 0.789 for IFN gamma only. PD-L1 is induced by the same immune activity, so it predicts response, but less sharply than the IFN gamma score. Fourth, centre only, at depth 1. The validation AUC is 0.500, which is chance, while training accuracy is 65 percent. Centre is associated with response in the discovery data only through case mix, since Centre B has more inflamed tumours. It is not a usable predictor in a new centre.",
+    "at": "step 6"
+   },
+   {
+    "say": "Fifth, everything, at depth 8 with a leaf size of 1. You get 26 leaves, a training accuracy of 96 percent, a validation accuracy of 69 percent, and a validation AUC of 0.682. That is overfitting: near-perfect on the discovery patients and clearly worse on new ones. Sixth, everything, at depth 3 with a leaf size of 10. You get 7 leaves, 82 percent training and 78 percent validation accuracy, and a validation AUC of 0.805. Restricting depth and leaf size narrows the gap between training and validation accuracy.",
+    "at": "step 6"
+   },
+   {
+    "say": "Seventh and last, switch from Gini to entropy with the true three measurements at depth 3. The validation AUC goes from 0.816 to 0.818, and the number of leaves stays at 7. The impurity measure usually has little effect compared with depth, leaf size and the sample.",
+    "at": "step 6"
+   }
+  ],
+  "pitfalls": [
+   "Chapter five: pitfalls. For each common problem, the page gives the symptom that reveals it, the cause, and the fix. There are eight.",
+   "One: overfitting from deep, unrestricted trees. The symptom is near-perfect training accuracy with poor validation. A tree grown to purity has 34 leaves for 180 patients, with 100 percent training against 72 percent validation accuracy. The fix: limit the depth, set a minimum leaf size, or prune, and choose the size by cross-validation on the training data, as in step 5.",
+   "Two: instability. The symptom is different trees from similar data. Resampling the same patients changes the first question and the rules below it, as step 5 showed. The fix: do not over-interpret one tree. Report how stable the splits are, and use random forests or boosting when prediction matters more than readability.",
+   "Three: selection bias towards features with many candidate cut-offs. The symptom is noise measurements chosen as splits. A continuous noise variable offers about 179 possible cut-offs, so one of them separates the training patients well by chance. A one-question tree on proliferation, which has no effect on response, reaches 68 percent training accuracy and 62 percent validation accuracy. When 20 random columns are added, a depth-5 tree uses 7 of them, and fits 95 percent of the training patients but only 70 percent of the validation patients. The fix: restrict depth and leaf size, prune, validate on independent patients, and consider methods that correct for this bias, such as conditional-inference trees.",
+   "Four: axis-aligned boundaries. The symptom is a model that is only roughly correct for diagonal effects. When the signal is a weighted sum of several markers, a tree needs many splits to approximate it, and the leaves get small. In step 4, logistic regression reached an AUC of 0.868, against 0.834 for the best tree on the same two measurements. The fix: compare against a linear model, or give the tree a derived feature, such as a signature score, that already combines the markers.",
+   "Five: tiny leaves. The symptom is leaf probabilities of 0 or 100 percent. The smallest leaf of the full tree contains 1 patient and shows 100 percent responders, a proportion that carries almost no information. The fix: set a minimum leaf size, report counts next to every percentage, and smooth or calibrate the leaf probabilities.",
+   "Six: correlated measurements and confounders. The symptom is that the chosen markers change with small differences in the data. IFN gamma, CD8 and PD-L1 carry overlapping information, and Centre B reflects case mix. A tree on all 9 measurements uses IFN gamma, TMB, age, CAF and CD8 in its first three levels, and which of several related markers is chosen depends on small differences. The fix: pre-specify the candidate measurements, do not read a split as evidence of mechanism, and validate in a new centre.",
+   "Seven: no extrapolation. The symptom is flat predictions at the extremes. A tree predicts a constant in each region, so a patient with a value beyond the observed range gets the prediction of the nearest leaf, however extreme the value. The fix: use a model with a trend, such as a linear or logistic model, when extrapolation matters.",
+   "And eight: few distinct probabilities. The symptom is ties and a coarse ranking. A tree with 7 leaves gives only 7 distinct scores, so many patients tie, and the ROC curve is a few straight segments. The fix: use probabilities from an ensemble, or choose thresholds on the validation data knowing that they are coarse."
+  ],
+  "recap": [
+   "Chapter six: the recap. Here are the key points of this lesson.",
+   "A decision tree classifies by a sequence of threshold questions. Each end point, or leaf, predicts the majority outcome and reports the share of that outcome in its group. Each split is chosen to minimise the size-weighted impurity, Gini or entropy, of the two groups it creates. The choice is greedy: the best split now, with no look-ahead.",
+   "A tree can be read as if-then rules, it handles any measurement scale without standardisation, and it represents interactions without being told about them. But its boundaries are axis-aligned, so a smooth, additive effect is approximated by steps, and a linear model can do as well or better.",
+   "An unrestricted tree overfits: training accuracy rises to nearly 100 percent while validation accuracy does not. Limit the depth, set a minimum leaf size, or prune, and choose the size by cross-validation. A single tree is also unstable: resampling the patients changes the first question and the rules below it, so do not over-interpret one tree.",
+   "Leaf proportions from small leaves are unreliable, so report counts, and validate on patients from a different centre. Finally, ensembles of trees, random forests and boosting, trade readability for stability and accuracy.",
+   "The page ends with the same ideas in code, in Python and in R. Both examples use a minimum leaf size and cost-complexity pruning, with the pruning strength chosen by cross-validation on the training data, and report performance on held-out patients. In Python, scikit-learn's decision tree classifier is used on seven measurements, IFN gamma, TMB, CAF, PD-L1, CD8, proliferation and age, with a comment noting that no scaling or log transform is needed. The candidate pruning strengths come from the pruning path of the fully grown tree, with a minimum of 5 patients per leaf. A grid search with 5-fold cross-validation, scored by AUC, picks the best pruning strength. The code then prints the tree as text, which gives the if-then rules, and prints the validation AUC on the test patients.",
+   "The R version uses the rpart package with the classification method, which uses Gini by default, a minimum bucket size of 5, and a small complexity parameter so that the tree grows large. The function printcp shows the cross-validated error for each pruning level, the complexity value with the lowest cross-validated error is chosen, and the tree is pruned to it. Printing the pruned tree gives its rules, and the pROC package computes the AUC on the test patients.",
+   "That is the end of this lesson. Related pages cover logistic regression, train and test splits and overfitting, cross-validation and data leakage, random forests and gradient boosting, evaluating a classifier, and regularisation."
+  ]
+ },
+ "revision": {
+  "what": [
+   "Quick revision: decision trees. A decision tree classifies a sample by a short series of yes or no threshold questions, learned from labelled examples. Each split asks whether one feature is at least a threshold; each leaf predicts the majority class and reports its share. In the study, the first question is IFN gamma at least 5.96, and the depth-3 tree has 7 leaves.",
+   "Key terms: a node is a question with the patients that reach it; the threshold is the cut-off; depth is the number of questions on the longest route; impurity measures how mixed a node is, and the root has a Gini of 0.455; a rule is the chain of answers along one route."
+  ],
+  "why": [
+   "Trees are readable as if-then rules, need no scaling or log transformation, and find interactions automatically. But their output takes only one value per leaf, and on the true three measurements a depth-3 tree reaches a validation AUC of 0.816 against 0.888 for logistic regression."
+  ],
+  "where": [
+   "Clinical decision rules, cytometry gating, patient stratification, variant and read filters, surrogate models, biomarker cut-offs, and as the building block of random forests and boosting. Avoid a single tree for smooth additive signals, small cohorts, finely graded probabilities, or when accuracy matters most."
+  ],
+  "how": [
+   {
+    "say": "Step 1: one question. Is IFN gamma at least 5.96 splits the cohort into 98 patients with 8 percent responders and 82 with 67 percent. Gini impurity, 2 times p times 1 minus p, is 0 for a pure group and 0.5 for an even mix.",
+    "at": "step 1"
+   },
+   {
+    "say": "A split is scored by the size-weighted impurity of its two groups, and the lowest score wins. Gini and entropy usually choose the same split.",
+    "at": "step 2"
+   },
+   {
+    "say": "Step 3: the search repeats inside each group, greedily, until leaves are pure, too small, or at the maximum depth. Each leaf is a rule; the best leaf, IFN gamma high, CAF low and CD8 below its cut-off, holds 69 patients with 74 percent responders.",
+    "at": "step 3"
+   },
+   {
+    "say": "Splits are axis-aligned, so diagonal effects become staircases; here logistic regression beats every tree depth.",
+    "at": "step 4"
+   },
+   {
+    "say": "Step 5: an unrestricted tree has 34 leaves, 100 percent training and 72 percent validation accuracy. Limit depth and leaf size or prune, choosing the size by cross-validation on the training data, never on the validation patients. Trees are unstable: bootstrap resamples change the first question, because IFN gamma, CD8 and PD-L1 are nearly equally good.",
+    "at": "step 5"
+   },
+   {
+    "say": "In the lab, restricting depth and leaf size narrows the training-validation gap, and the impurity measure matters little.",
+    "at": "step 6"
+   }
+  ],
+  "pitfalls": [
+   "The main pitfalls: overfitting deep trees; instability; noise features chosen because they offer many cut-offs; staircase approximations of diagonal effects; tiny leaves with 0 or 100 percent probabilities; correlated markers read as mechanism; no extrapolation; and coarse, tied scores.",
+   "Remember the fixes: limit and prune, report counts next to leaf percentages, validate in a new centre, compare against a linear model, and use random forests or boosting when prediction matters more than readability."
+  ]
+ }
+}

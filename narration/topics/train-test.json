@@ -1,0 +1,198 @@
+{
+ "explain": {
+  "what": [
+   "Train and test splits, and overfitting. The central idea of this lesson is that a model is judged by how well it predicts patients it has not seen. Performance on the training data is always optimistic, and the gap between training performance and performance on new patients widens as the model becomes more flexible. A flexible model starts to describe the noise in its own particular sample, rather than the real pattern. That is what overfitting means.",
+   "The lesson uses the same running example as the rest of the site: a simulated study of 180 lung cancer patients treated with an anti PD-1 immunotherapy. Only 63 of the 180, or 35 percent, responded. Each patient has a tumour biopsy, with gene expression, mutations and PD-L1 staining, and basic clinical data. A further 120 patients from a third hospital are kept aside for validation. Because the data are simulated, the true rule behind response is known, so every model can be checked against it. Below the study card is a panel to peek at the first ten patients and what each column means, such as the IFN gamma score, TMB, the CAF score and PD-L1; the first lesson describes these columns in detail.",
+   "The question for this page has two parts. How well will a model fitted to the 180 discovery patients predict response in new patients? And how flexible should that model be?",
+   "Chapter one: what is a train and test split? In one line: fit on one set of patients, and measure on another. A predictive model is fitted to a set of labelled examples, called the training set. But its purpose is to predict new cases, so its performance has to be measured on examples that played no part in fitting. Those examples form the test set, also called a hold-out set. The ability to predict new cases is called generalisation.",
+   "This study has the standard three-level structure. The discovery patients from Centres A and B are used both for fitting models and for choosing between them. The 120 patients from Centre C are reserved as an external test set, and they are used once, at the very end.",
+   "A diagram titled three roles for the data in this study shows that structure as boxes and arrows, read from left to right. On the left is the discovery cohort: Centres A and B, 180 patients, 63 responders, and all model building happens here. Two arrows lead from it to two boxes in the middle. The upper one is the training set, which fits the parameters, for example 70 percent of discovery. The lower one is the validation, or hold-out, set, which is used to compare models and choose settings, for example 30 percent, or cross-validation instead. An arrow labelled final model then leads to the box on the right, highlighted in colour: the test set, Centre C, with 120 patients and 44 responders, an external hospital, scored once, after all choices have been made.",
+   "Next is a table of key terms, each tied to the study. The training set is the examples the model is fitted to; here, the discovery patients, or a part of them, so 180 at most. The validation set, also called the tuning set, is held-out examples used to choose between models or settings; here, a random part of the discovery cohort, or the folds of cross-validation. The test set is held-out examples used once, to report final performance; here, Centre C, with 120 patients. Note a difference in vocabulary: clinical papers call this the validation cohort, while machine learning calls it the test set.",
+   "Training error is the error measured on the training set. In our study, the 1-nearest neighbour rule has a training accuracy of 100 percent. Test error, or generalisation error, is the error expected on new cases from the same setting; the same 1-nearest neighbour rule has a Centre C accuracy of 83 percent. Model complexity is how flexible the model is. It can be measured as the number of parameters, the polynomial degree, 1 over k in k-nearest neighbours, so fewer neighbours means more flexible, or tree depth. In this lesson it ranges from 1 parameter, the base rate, up to 36 parameters, for a degree 7 polynomial.",
+   "The last three rows define the core problems. Underfitting means the model is too simple to capture the real pattern, so training error and test error are both high; in our study, predicting the base rate for everyone underfits. Overfitting means the model fits noise in the training set, giving low training error but higher test error. The degree 7 polynomial is the example: its training AUC is 0.93, but on Centre C it is 0.79. Finally, bias and variance split error into two sources: systematic misfit, which is bias, and sensitivity to the particular training sample, which is variance. These are worked through in chapter four, step 3."
+  ],
+  "why": [
+   "Chapter two: why do we need it? The short answer: training performance rewards memorisation, so it cannot be used to rank models.",
+   "Here is why. Fitting chooses the parameters that make the training data look as predictable as possible. Part of what the model learns is the real relationship between the measurements and response. Part is the noise peculiar to those particular 180 patients. On the training data, both parts help the score. On new patients, only the real relationship helps. And the more parameters a model has, the more noise it can absorb. So training performance increases with flexibility whether or not the model has learned anything that transfers to new patients.",
+   "A figure shows this with six models, each fitted to all the discovery patients and scored twice: on their own training patients, and on Centre C. Each row of the figure is one model, and there are two dots per row. The hollow dot is the score on the training patients; the filled dot is the score on the Centre C patients. The distance between the two dots is the optimism of the training score. Hovering over a dot shows the exact values, and a menu switches the score between AUC and accuracy at a threshold of 0.5.",
+   "The six models, from simplest to most flexible, are: the base rate for everyone, with 1 parameter; a logistic regression on IFN gamma, with 2 parameters; a logistic regression on IFN gamma, TMB and CAF, with 4 parameters; a degree 7 polynomial in IFN gamma and TMB, with 36 parameters; and two nearest-neighbour rules, 15-nearest neighbours and 1-nearest neighbour, which both store all 180 patients. As a reminder, AUC, the area under the ROC curve, is the probability that a random responder receives a higher score than a random non-responder. An AUC of 0.5 is chance, and 1 is a perfect ranking.",
+   "What does the figure show? Ranked by training AUC, the best model is the 1-nearest neighbour rule, with a perfect 1.00. But on Centre C it scores only 0.79. Ranked by Centre C AUC, the best model is the logistic regression on IFN gamma, TMB and CAF, at 0.89. And the degree 7 polynomial gains 0.06 in training AUC over that four-parameter logistic model, yet loses 0.10 on Centre C. So the ranking by training score and the ranking by new-patient score disagree, and only the second one matters.",
+   "A worked example looks closely at a model that memorises: 1-nearest neighbour. This rule predicts a patient's outcome as the outcome of the most similar training patient. Similarity here is measured on the standardised IFN gamma score, log 2 TMB, and the CAF score. Now ask it about a patient who is in the training set. It finds that very patient, and returns the recorded outcome. So its training accuracy is 100 percent by construction: it has stored the data rather than summarised it. On Centre C its accuracy is 83 percent. That compares with 79 percent for the four-parameter logistic model, and 63 percent for simply predicting no response for every patient.",
+   "There is a subtlety. At the 0.5 threshold, the stored patients classify 4 more Centre C patients correctly than the logistic model does, 83 percent against 79. So accuracy at a single threshold can favour a memorising model. But the 1-nearest neighbour rule returns only yes or no, so it cannot rank patients by how likely they are to respond. Its Centre C AUC is 0.79, against 0.89 for the logistic model. And the main point is the gap: the training score of 100 percent carries no information at all about the 83 percent that new patients will see."
+  ],
+  "where": [
+   "Chapter three: where is it used? The principle is that every claim that a model predicts something should be backed by performance on data that were not used to build it. The page gives eight settings.",
+   "Clinical biomarkers: discovery and validation cohorts. A response or prognostic signature is developed in one cohort, then locked, and tested in an independent one, just as Centres A and B are used for discovery and Centre C for testing here. The TRIPOD reporting guidelines distinguish internal validation from external validation. Transcriptomics: train on TCGA, test on GEO. Subtype or outcome classifiers trained on one compendium are tested on independently generated datasets, which also exposes differences in platform and batch.",
+   "Genetics: polygenic risk scores. The variant weights come from a discovery GWAS. The score is then tuned in one sample and evaluated in a separate target sample, with no overlapping or related individuals. Single-cell: cell-type classifiers. Annotation models are evaluated on held-out donors, or on whole held-out datasets, not on random cells, because cells from one donor share technical and biological signal. A random split of cells would let the model see the same donors on both sides.",
+   "Digital pathology: slide-level models. Splits are made by patient, and often by hospital, because tiles from one slide, or slides from one scanner, are more similar to each other than to new cases. Protein structure: blind and time-split tests. CASP assesses structure prediction on structures that have not yet been released, and cut-offs on sequence identity or date keep near-duplicates of the test proteins out of training.",
+   "Model selection: choosing complexity. The polynomial degree, the number of neighbours, the tree depth, the penalty strength, or the number of genes in a signature are all chosen by held-out performance. And outside biology: benchmarks and competitions. Public leaderboards keep a private test set that is scored only at the end, because repeated scoring on a public test set rewards over-tuning to it.",
+   "The chapter ends with cases where a single random split is not enough. With small cohorts, a single split leaves part of the data out of fitting, and gives a noisy estimate; use cross-validation or repeated splits instead. Samples that are not independent, such as several biopsies or many cells per patient, must be split by patient. Data collected over time should be split by date when the model will be used prospectively. And when the aim is inference rather than prediction, such as estimating an odds ratio with a confidence interval, the usual approach is to fit all the data and report the uncertainty, instead of holding data out."
+  ],
+  "how": [
+   {
+    "say": "Chapter four: how it works. This chapter has six steps: a hold-out split, model complexity, bias and variance, a complexity lab, learning curves, and the external test.",
+    "at": ".ch-sub"
+   },
+   {
+    "say": "Step 1: hold patients out before fitting. The simplest check is a hold-out split. Set a random fraction of the discovery patients aside, fit the model on the rest, and score the fitted model on the held-out patients. The split is stratified, which means both parts keep the same 35 percent response rate. But the held-out score depends on which patients happen to be held out, and repeating the split many times shows by how much.",
+    "at": "step 1"
+   },
+   {
+    "say": "The figure, titled one split, and the same split repeated 80 times, has two panels. On the left, the discovery patients are plotted on two of the three features, IFN gamma across and log 2 TMB up. Filled dots are training patients, and open circles are the held-out patients. On the right is a histogram of the held-out AUC over 80 random splits. A solid line marks the current split, and a dashed line marks the mean training AUC. Hovering over a bar shows the range it covers. Controls let you choose the model, either the three-feature logistic regression, 15-nearest neighbours or 1-nearest neighbour, and set the held-out fraction from 10 to 50 percent.",
+    "at": "step 1"
+   },
+   {
+    "say": "For the logistic model with 30 percent held out, the mean training AUC is 0.87, and the mean held-out AUC is also 0.87. The gap is small, because the model has only four parameters. But the individual held-out values are spread out: from 0.82 to 0.93, between the 10th and 90th percentile. When only 10 percent is held out, they range from 0.76 to 0.99. So a single small hold-out set gives an imprecise estimate. That is why cross-validation averages over several splits.",
+    "at": "step 1"
+   },
+   {
+    "say": "Step 2: model complexity, from underfitting to overfitting. Complexity can be varied on a single feature. The model is a logistic regression on a polynomial of IFN gamma. Degree 0 is a constant, which is just the base rate. Degree 1 is the usual S-shaped curve. And each extra degree adds one parameter, which lets the curve bend once more. Performance is measured by log-loss: the average of minus the natural log of the probability the model assigned to the outcome that actually happened. Lower is better, and it penalises confident wrong predictions heavily.",
+    "at": "step 2"
+   },
+   {
+    "say": "The figure plots polynomial degree against training and Centre C log-loss, with a slider for the degree from 0 to 10. The left panel shows the discovery patients at 1, for responded, and 0, for no response, spread vertically so they do not overlap, along the IFN gamma score. Diamonds show the observed response rates in eight equal-sized groups of IFN gamma. A dashed line is the true probability of response given IFN gamma in the Centre A and B population, known from the simulation, and a coloured line is the fitted curve. The right panel shows log-loss at every degree, dashed for training and solid for Centre C, and a ring marks the selected degree.",
+    "at": "step 2"
+   },
+   {
+    "say": "Here is what it shows. Training log-loss falls with every added degree, from 0.647 at degree 0 to 0.416 at degree 10. Centre C log-loss is lowest at degree 1, at 0.470, and rises to 0.656 at degree 10. Degree 0 underfits: it ignores IFN gamma entirely. Beyond degree 1, the extra bends follow clusters of individual patients, which is overfitting. Underfitting is visible only at degree 0 here, because the true curve is close to the simple S-shape that degree 1 can already represent. With a more complex true relationship, the best degree would be higher. Note also that the Centre C curve is not smooth: with 120 patients, a few patients near the edges of the IFN gamma range move it noticeably.",
+    "at": "step 2"
+   },
+   {
+    "say": "A note below the figure adds one caveat. In heavily over-parameterised models, with more parameters than training examples, as in large neural networks, test error can fall again beyond the point where the training data are fitted exactly. This pattern is called double descent. It does not change how performance is measured: still on held-out data.",
+    "at": "step 2"
+   },
+   {
+    "say": "Step 3: bias and variance. The data for this step were simulated: 40 new discovery cohorts of 180 patients each, from the same two centres, each fitted with the same model. Because the true curve is known, the error of the fitted probabilities can be split into two parts. Bias squared is how far the average fitted curve, averaged over many cohorts, is from the truth. It reflects what the model cannot represent. Variance is how much the fitted curve changes from one cohort to the next. It reflects how much the model adapts to its particular sample. Both are averaged over the IFN gamma values that occur in the population. A third component, the irreducible noise in the outcome itself, is the same for every model and is not shown.",
+    "at": "step 3"
+   },
+   {
+    "say": "The figure, the same model fitted to many cohorts, has a degree slider and two panels. On the left, thin lines are the fits to individual simulated cohorts, a solid line is their average, and a dashed line is the true curve. So the spread of the thin lines shows variance, and the distance between the solid and dashed lines shows bias. On the right, bias squared, variance and their sum are plotted at every degree, on the probability scale, as the mean squared difference from the true probability. The vertical axis is logarithmic so that small values remain visible.",
+    "at": "step 3"
+   },
+   {
+    "say": "At degree 0, bias squared is 0.0745 and variance is 0.0010: every cohort gives nearly the same flat line, and it is wrong. At degree 1, bias squared drops to 0.0019. Higher degrees reduce it only slightly further, to 0.0002 at degree 10, because the true curve has a mild shoulder that a single S-curve cannot follow. Meanwhile variance rises, from 0.0015 at degree 1 to 0.0083 at degree 10. The lines fan out most at the ends of the IFN gamma range, where there are few patients. The sum is lowest at degree 2. This is the bias variance trade-off: added flexibility removes bias only while there is bias to remove, and its cost in variance keeps growing.",
+    "at": "step 3"
+   },
+   {
+    "say": "Check yourself. In the real study, only one cohort is available. Which of the two error components can be estimated from it, and how? The answer: neither, directly. Bias needs the truth, and variance needs many cohorts. A held-out set, or cross-validation, estimates their combined effect, which is the test error. That is why model complexity is chosen by held-out performance. Bootstrap resampling of the one cohort gives an approximate view of the variance.",
+    "at": "step 3"
+   },
+   {
+    "say": "Step 4: a lab, to tune a flexible model and check it on Centre C. The model is a logistic regression on polynomial terms of IFN gamma and log 2 TMB. At degree d, it includes every product of IFN gamma to the power i times TMB to the power j, where i plus j is at most d. So the number of parameters grows quickly: 3 at degree 1, 15 at degree 4, and 36 at degree 7. Meanwhile the number of responders stays at 63. An L2 penalty, lambda, shrinks the polynomial weights towards zero, and so limits flexibility without removing any terms. The regularisation lesson covers this in depth.",
+    "at": "step 4"
+   },
+   {
+    "say": "The complexity lab figure has controls for the degree, from 1 to 7, the L2 penalty lambda, and a box to show the Centre C patients. The left panel is a map over IFN gamma and log 2 TMB. The shading is the fitted probability of response, and a solid line is the decision boundary, where the probability equals 0.5. The dots are the discovery patients used for fitting, or the Centre C patients if that box is ticked. The right panel shows training and Centre C log-loss at every degree for the current lambda, and a ring marks the selected degree. Readouts show the number of parameters, responders per parameter, AUC and log-loss.",
+    "at": "step 4"
+   },
+   {
+    "say": "A table suggests what to try, what you will see, and what it means. First: move the degree from 1 to 7, with lambda equal to 0.001. Training log-loss goes from 0.425 down to 0.308, but Centre C log-loss goes from 0.447 up to 0.950, and the Centre C AUC falls from 0.868 to 0.787. Each added term lowers training error, but on new patients the extra flexibility costs more than it gains. That is overfitting. Second: at degree 7, tick show Centre C patients. The boundary curls around small groups of discovery patients, and the Centre C patients do not follow those curls. The curls describe noise in the training sample, not the biology. A flexible boundary is only as reliable as the data near it.",
+    "at": "step 4"
+   },
+   {
+    "say": "Third: at degree 7, raise lambda from 0.001 to 10. Centre C log-loss improves from 0.950 to 0.505, and it is lowest at lambda equal to 1, while training log-loss rises to 0.474. A penalty reduces variance without changing the set of terms, so penalty strength is another complexity setting, chosen on held-out data. Fourth: compare degree 1 with degree 2. Centre C log-loss is 0.447 against 0.449, so little or nothing is gained beyond a linear boundary. In the simulation, the true log-odds are linear in IFN gamma, log 2 TMB and the CAF score, though CAF is not in this model.",
+    "at": "step 4"
+   },
+   {
+    "say": "Fifth: read the responders per parameter. It is 21.0 at degree 1, and 4.2 at degree 4, where the training AUC is 0.898 but Centre C is 0.833. The information in the data is limited by the smaller outcome class, here the 63 responders. A common rule of thumb asks for at least 10 events per parameter in an unpenalised model.",
+    "at": "step 4"
+   },
+   {
+    "say": "Step 5: learning curves, or how much data a model needs. A learning curve plots training and test performance against the number of training patients. The simulation can provide more patients than the real study has. Each point averages 30 random training sets drawn from a large simulated Centre A and B population, and every model is scored on the real 120 Centre C patients.",
+    "at": "step 5"
+   },
+   {
+    "say": "The figure, learning curves for a simple and a flexible model, lets you choose the degree 1 model, with 3 parameters, or the degree 6 model, with 28, and log-loss or AUC as the metric. The horizontal axis is the number of training patients, on a log scale. The dashed line is performance on the training patients, and the solid line is performance on Centre C. Bands span the 10th to 90th percentile of the 30 training sets. A vertical line marks the size of the real discovery cohort, and a dotted line is the Centre C value for a model fitted to 20,000 simulated patients, the large-sample limit.",
+    "at": "step 5"
+   },
+   {
+    "say": "For the degree 1 model, Centre C log-loss is 0.444 at 180 patients, and 0.435 at 1440. It is already close to its limit, and more patients would change little. The degree 6 model is far from its limit at 180 patients, with a training log-loss of 0.381 and a Centre C log-loss of 0.672, and it comes within 0.03 of its limit only at about 720 patients. How to read these curves: a large gap between the training and test curves indicates variance, which more data reduces. Curves that meet at a poor value indicate bias, which only a better model or better features can reduce.",
+    "at": "step 5"
+   },
+   {
+    "say": "One detail may look surprising. For the degree 1 model, the Centre C curve lies below the training curve at large sample sizes, 0.435 against 0.472, so new patients score better than training ones. This is not an error. Centre C is a different population, as step 6 shows, with more immune-desert tumours, which are easy to classify as non-responders. So its patients are, on average, easier to classify from these two features than patients from Centres A and B.",
+    "at": "step 5"
+   },
+   {
+    "say": "Step 6: the external test, Centre C. An internal hold-out set comes from the same centres, the same period and the same protocols as the training data, so it estimates performance in that setting. An external test set, collected elsewhere, also tests whether the model transfers to a different population. Centre C differs from the discovery centres in its mix of immune phenotypes, and a table shows this. Centre A: 100 patients; 30 percent inflamed, 38 percent excluded, 32 percent desert; response rate 31 percent. Centre B: 80 patients; 57 percent inflamed, 24 percent excluded, 19 percent desert; response rate 40 percent. Centre C: 120 patients; 33 percent inflamed, 29 percent excluded, 38 percent desert; response rate 37 percent.",
+    "at": "step 6"
+   },
+   {
+    "say": "The true relationship between IFN gamma and response is almost the same in both populations. At an IFN gamma score of 6, the true probability of response is 0.26 in Centres A and B combined, and 0.26 in Centre C, and the largest difference over the whole IFN gamma range is 0.01. What differs is the mix of patients. Centre C has 38 percent immune-desert tumours, against 26 percent in discovery, and these are among the easiest patients to classify as non-responders. So performance measured in one population does not automatically carry over to another with a different mix. And the Centre C estimate is itself uncertain: for the four-parameter logistic model, the AUC of 0.888 has a standard error of about 0.035 with 120 patients.",
+    "at": "step 6"
+   },
+   {
+    "say": "The test set must be used once. In the lab, 14 configurations, degrees 1 to 7 with lambda of either 0.001 or 10, were fitted on 70 percent of the discovery cohort and compared on the remaining 30 percent. The configuration chosen this way, degree 1 with lambda of 0.001, has a Centre C AUC of 0.868 when refitted on all discovery patients. Choosing instead the configuration with the best Centre C AUC, degree 2 with lambda of 0.001, would report essentially the same value, 0.868, because most configurations perform similarly. But with many more candidates, such as thousands of possible gene signatures, the best test score can lie well above what the next cohort will show. Once the test set has been used to choose, its score is no longer an unbiased estimate for the next cohort.",
+    "at": "step 6"
+   },
+   {
+    "say": "Check yourself. Why does Centre C provide stronger evidence than a further random 120 patients from Centres A and B would? Random patients from the same centres share their referral patterns, sample handling and phenotype mix with the training data, so they test only whether the model generalises within that setting. Centre C differs in phenotype mix, and in real studies often in assay batch and patient selection too. So good performance there also shows that the model transfers. Poor performance there would show that it does not, which an internal split cannot reveal.",
+    "at": "step 6"
+   }
+  ],
+  "pitfalls": [
+   "Chapter five: pitfalls. For each common problem, the page gives the symptom that gives it away, the cause, and the fix. There are eight.",
+   "One: no held-out evaluation. The symptom is excellent performance, reported on the training data. Training performance mainly reflects flexibility; the 1-nearest neighbour rule reaches 100 percent training accuracy. The fix: report performance on data not used for fitting, and say which data those were.",
+   "Two: choosing on the test set. The symptom is a test score that drops in the next cohort. Every comparison made on the test set, whether of features, degree, penalty or threshold, fits a little of its noise. The fix: make all choices on a validation set, or by cross-validation inside the training data, and score the test set once.",
+   "Three: leakage through preprocessing. The symptom is a high held-out score but a poor external score. Gene selection, normalisation, batch correction or imputation computed on all samples before splitting carries information from the test set into training. The fix: fit every data-driven step on the training part only, inside the split. The cross-validation lesson covers this.",
+   "Four: related samples on both sides of the split. The symptom is near-perfect held-out accuracy. When several biopsies, sequencing runs or cells from the same patient are split at random, the model can recognise the patient rather than predict the outcome. The fix: split by patient, which is called a grouped split, and by site or time where relevant.",
+   "Five: a small test set. The symptom is results that change with the random seed. With 18 held-out patients, the held-out AUC for the same model ranged from 0.76 to 0.99 across splits. The fix: use cross-validation or repeated splits, and report a confidence interval.",
+   "Six: too many parameters for the events. The symptom is a flexible model that fits the training data perfectly. Degree 7 has 36 parameters for only 63 responders. The fix: prefer simpler models, penalise, and choose complexity on held-out data.",
+   "Seven: an unstratified split. The symptom is different response rates in the training and test parts. With only 35 percent responders, a random split can put noticeably more responders in one part. The fix: stratify the split by outcome, and by centre or batch if needed.",
+   "And eight: population shift. The symptom is good discrimination but wrong probabilities. Centre C has a different phenotype mix from discovery, 38 percent immune deserts against 26 percent, and a response rate of 37 percent against 35. Real external cohorts also differ in assay batch and patient selection. Rankings can transfer while absolute probabilities do not. The fix: check calibration in each new setting, and recalibrate if needed."
+  ],
+  "recap": [
+   "Chapter six: the recap. Here are the key points of this lesson.",
+   "Predictive performance is measured on data not used for fitting. Training performance is optimistic, and more so for flexible models. Use three roles for the data: a training set to fit, a validation set, or cross-validation, to choose, and a test set used once, to report.",
+   "Underfitting means too simple: training and test error are both high. Overfitting means too flexible: training error is low, and test error higher. Test error combines bias squared, which is systematic misfit; variance, which is sensitivity to the training sample; and irreducible noise. Flexibility trades the first for the second.",
+   "Complexity settings, such as the polynomial degree, k, tree depth, the penalty lambda, or the number of features, are chosen by held-out performance, never by training performance. Learning curves show whether more data would help: a large gap between training and test indicates variance, while curves meeting at a poor value indicate bias.",
+   "A single small hold-out set is noisy. Split by patient, not by sample; stratify by outcome; and keep every preprocessing step inside the split. Finally, an external cohort such as Centre C tests whether the model transfers to a different population, which an internal split cannot show.",
+   "The page ends with code, in Python and in R, for a stratified hold-out split, a validation curve over model complexity, and a learning curve. In Python, scikit-learn splits the discovery patients 70 to 30, stratified by response. The model is a pipeline of polynomial features of IFN gamma and log 2 TMB, standardisation, and logistic regression, where the setting C is 1 over lambda. A validation curve uses five-fold stratified cross-validation inside the training part to choose the degree, from 1 to 7, by log-loss; the chosen model is scored on the hold-out part, and a learning curve tracks AUC against training size. The final model is refitted on all discovery patients, and Centre C is scored once, printing its AUC and log-loss. The R version uses the rsample package for a stratified split, compares polynomial glm models of degree 1 to 7 by hold-out log-loss, refits the best on all discovery patients, and scores Centre C with pROC. A closing comment shows a grouped split for data with several samples per patient.",
+   "That is the end of this lesson on train and test splits and overfitting."
+  ]
+ },
+ "revision": {
+  "what": [
+   "Quick revision: train and test splits and overfitting. Fit on one set of patients, measure on another. The training set fits the model, the validation set chooses between models, and the test set, here Centre C with 120 patients, is used once to report. Underfitting: too simple, both errors high. Overfitting: fitting noise, low training error and higher test error.",
+   "Model complexity is how flexible the model is: the number of parameters, the polynomial degree, 1 over k in k-nearest neighbours, or tree depth. The more parameters, the more noise a model can absorb, so training performance rises with flexibility whether or not anything transfers."
+  ],
+  "why": [
+   "Training performance rewards memorisation. The 1-nearest neighbour rule scores 100 percent training accuracy by construction, yet its Centre C AUC is 0.79, against 0.89 for the four-parameter logistic model. Rank models on new patients, never on training scores.",
+   "The degree 7 polynomial gains 0.06 in training AUC over the logistic model but loses 0.10 on Centre C. And accuracy at one threshold can favour a memorising model: 1-nearest neighbour reaches 83 percent on Centre C, against 79, but it cannot rank patients."
+  ],
+  "where": [
+   "Discovery and validation cohorts, train on TCGA and test on GEO, polygenic scores, cell-type classifiers tested on held-out donors, pathology split by patient and hospital, and choosing model complexity.",
+   "A single random split is not enough with small cohorts, with several samples per patient, or with data collected over time. For inference, such as an odds ratio, fit all the data and report uncertainty instead."
+  ],
+  "how": [
+   {
+    "say": "A single small hold-out set is noisy: with 10 percent held out, the AUC ranged from 0.76 to 0.99. Stratify the split.",
+    "at": "step 1"
+   },
+   {
+    "say": "As polynomial degree rises, training log-loss always falls, but Centre C log-loss is lowest at degree 1.",
+    "at": "step 2"
+   },
+   {
+    "say": "Test error is bias squared plus variance plus irreducible noise. Flexibility lowers bias and raises variance; held-out data estimate their sum. At degree 0 bias dominates; at high degrees variance does; the sum is lowest at degree 2.",
+    "at": "step 3"
+   },
+   {
+    "say": "Parameters grow fast with degree, 36 at degree 7 for 63 responders. A penalty, lambda, cuts variance. A rule of thumb: at least 10 events per parameter. In the lab, degree 7 drives training log-loss down to 0.308 while Centre C log-loss rises to 0.950; a penalty of lambda equal to 1 brings it back down.",
+    "at": "step 4"
+   },
+   {
+    "say": "Learning curves: a large gap means variance, which more data reduces; curves meeting at a poor value mean bias.",
+    "at": "step 5"
+   },
+   {
+    "say": "An external cohort tests transfer to a different patient mix. Use the test set once. Centre C has 38 percent immune-desert tumours, against 26 percent in discovery, so a score in one population does not automatically carry over. Once the test set has been used to choose, its score is no longer unbiased.",
+    "at": "step 6"
+   }
+  ],
+  "pitfalls": [
+   "Main pitfalls: reporting training performance; choosing on the test set; leakage through preprocessing; related samples on both sides; a small test set; too many parameters for the events; unstratified splits; and population shift, where rankings transfer but probabilities do not.",
+   "The fixes: split first and fit every step inside the split; split by patient; stratify by outcome; choose everything on validation data or cross-validation; and check calibration in each new setting."
+  ]
+ }
+}

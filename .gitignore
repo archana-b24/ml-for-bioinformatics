@@ -4,3 +4,4 @@ __pycache__/
 .DS_Store
 .shots/
 scripts/rollout/
+scripts/narration_rollout/

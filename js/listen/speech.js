@@ -120,33 +120,51 @@ export function pickVoice(voices, uri) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Speaker: one utterance at a time, so pause / resume / seeking never depend on the browser's own (buggy) queue
+// Engines. Both play a lesson-wide list of items and report through the same handlers:
+//   onChunk(i)    item i started          proceed(i) → false to halt before item i (chapter boundary, no auto-advance)
+//   onHalt(i)     halted before item i     onDone()   reached the end          onError(message)
 // ---------------------------------------------------------------------------------------------------------------
+
+/** Browser text-to-speech, one utterance at a time, so pause / resume / seeking never depend on the browser's own
+ *  (buggy) queue. Items: { text, gapBefore (ms) }. */
 export class Speaker {
-  /** handlers: onChunk(i) when chunk i starts, onDone() when the list ends, onError(message). */
   constructor(handlers) {
     this.h = handlers;
     this.gen = 0;        // bumps on every play/stop, so late events from cancelled utterances are ignored
     this.current = null; // keep a reference: Chrome can garbage-collect an utterance and never fire its onend
   }
 
-  /** Speak chunks[start..]. opts = { voice, rate }. */
-  play(chunks, start, opts) {
+  /** Speak items[start..]. opts = { voice, rate }. */
+  play(items, start, opts) {
     const gen = ++this.gen;
     speechSynthesis.cancel();
     // Safari / Chrome can drop a speak() issued in the same tick as cancel()
-    setTimeout(() => { if (gen === this.gen) this._say(chunks, start, opts, gen); }, 60);
+    setTimeout(() => { if (gen === this.gen) this._say(items, start, opts, gen, true); }, 60);
   }
 
-  _say(chunks, i, opts, gen) {
+  setRate() { /* applied by the player restarting the current sentence */ }
+
+  _say(items, i, opts, gen, first = false) {
     if (gen !== this.gen) return;
-    if (i >= chunks.length) { this.current = null; this.h.onDone(); return; }
-    const u = new SpeechSynthesisUtterance(chunks[i]);
+    if (i >= items.length) { this.current = null; this.h.onDone(); return; }
+    if (!first && this.h.proceed && !this.h.proceed(i)) { this.gen++; this.current = null; this.h.onHalt(i); return; }
+    if (!first && items[i].gapBefore) {
+      this.h.onChunk(i); // move the highlight now; speak after the pause
+      this.current = null;
+      setTimeout(() => this._utter(items, i, opts, gen), items[i].gapBefore);
+      return;
+    }
+    this._utter(items, i, opts, gen);
+  }
+
+  _utter(items, i, opts, gen) {
+    if (gen !== this.gen) return;
+    const u = new SpeechSynthesisUtterance(items[i].text);
     if (opts.voice) { u.voice = opts.voice; u.lang = opts.voice.lang; } else u.lang = document.documentElement.lang || 'en';
     u.rate = opts.rate || 1;
     let started = false;
     u.onstart = () => { started = true; if (gen === this.gen) this.h.onChunk(i); };
-    u.onend = () => { started = true; if (gen === this.gen) this._say(chunks, i + 1, opts, gen); };
+    u.onend = () => { started = true; if (gen === this.gen) this._say(items, i + 1, opts, gen); };
     u.onerror = (e) => {
       if (gen !== this.gen || e.error === 'interrupted' || e.error === 'canceled') return;
       this.gen++; this.current = null;
@@ -157,13 +175,13 @@ export class Speaker {
     this.current = u;
     this.h.onChunk(i); // some engines fire onstart late or never; highlight immediately
     speechSynthesis.speak(u);
+    if (speechSynthesis.paused) speechSynthesis.resume(); // Chrome can be left paused by an earlier page
     // some engines (e.g. Linux without a speech backend) neither speak nor report an error: give up after a while
     setTimeout(() => {
       if (gen === this.gen && this.current === u && !started && !speechSynthesis.speaking) {
         this.gen++; this.current = null; this.h.onError('No speech was produced.');
       }
     }, 8000);
-    if (speechSynthesis.paused) speechSynthesis.resume(); // Chrome can be left paused by an earlier page
   }
 
   stop() {
@@ -171,4 +189,54 @@ export class Speaker {
     this.current = null;
     if (supported()) speechSynthesis.cancel();
   }
+
+  destroy() { this.stop(); }
+}
+
+/** Recorded narration: one MP3 per lesson and mode. Items: { t0, t1 } in seconds (the pauses between chapters are
+ *  recorded in the file, so playback continues with the screen locked). Pausing is exact. */
+export class AudioTrack {
+  constructor(handlers) {
+    this.h = handlers;
+    this.a = new Audio();
+    this.a.preload = 'auto';
+    this.items = []; this.idx = -1; this.from = 0; this.active = false;
+    this.a.addEventListener('timeupdate', () => this.tick());
+    this.a.addEventListener('ended', () => { if (this.active) { this.active = false; this.h.onDone(); } });
+    this.a.addEventListener('error', () => { if (this.active) { this.active = false; this.h.onError('The recorded narration could not be loaded. Check the connection and press play again.'); } });
+  }
+
+  play(items, start, opts, src) {
+    this.items = items; this.from = start; this.idx = -1; this.active = true;
+    if (!this.a.src.endsWith(src)) this.a.src = src;
+    this.a.playbackRate = opts.rate || 1;
+    const go = () => {
+      if (!this.active) return;
+      this.a.currentTime = items[start].t0;
+      this.a.playbackRate = opts.rate || 1;
+      this.a.play().catch((e) => { if (this.active && e.name !== 'AbortError') { this.active = false; this.h.onError('Playback was blocked by the browser. Press play again.'); } });
+    };
+    if (this.a.readyState >= 1) go(); else this.a.addEventListener('loadedmetadata', go, { once: true });
+    this.h.onChunk(start);
+  }
+
+  tick() {
+    if (!this.active) return;
+    const t = this.a.currentTime;
+    let i = this.idx < 0 ? this.from : this.idx;
+    while (i + 1 < this.items.length && this.items[i + 1].t0 <= t + 0.05) i++;
+    if (i !== this.idx) {
+      if (i > this.from && this.h.proceed && !this.h.proceed(i)) {
+        this.active = false; this.a.pause(); this.a.currentTime = this.items[i].t0; this.h.onHalt(i); return;
+      }
+      this.idx = i;
+      if (i !== this.from || this.idx === this.from) this.h.onChunk(i);
+    }
+    if (this.h.onTime) this.h.onTime(t);
+  }
+
+  setRate(r) { this.a.playbackRate = r; }
+  get time() { return this.a.currentTime; }
+  stop() { this.active = false; this.a.pause(); }
+  destroy() { this.stop(); this.a.removeAttribute('src'); this.a.load(); }
 }
