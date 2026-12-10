@@ -1,0 +1,221 @@
+{
+ "explain": {
+  "what": [
+   "Evaluating a classifier. A classifier returns a score for each sample. Evaluating it means asking three separate questions. First, how well do the scores separate the two classes? Second, once a cut-off is chosen, what does that cut-off cost and what does it gain? And third, can the probabilities the model gives be taken at face value? Each question has its own measure: the confusion matrix, the ROC and precision-recall curves, and calibration. This lesson works through all of them, one at a time.",
+   "The running example is the same simulated study used on every page: 180 lung cancer patients treated with an anti PD-1 immunotherapy. Only 63 of the 180, or 35 percent, responded. For each patient there is a tumour biopsy, with gene expression, mutations and PD-L1 staining, plus basic clinical data. A further 120 patients from a third hospital are kept aside for validation. Because the data are simulated, the true rule behind response is known, so every model can be checked against it.",
+   "The question for this page is this. A logistic model fitted on Centres A and B predicts anti PD-1 response. How should its predictions on the independent Centre C patients be judged, and which measures change when the proportion of responders changes? Under the study card, a collapsible panel lets you peek at the first 10 patients, with a short description of each column: the IFN gamma, TMB, CAF, PD-L1, CD8, proliferation and immune phenotype measurements introduced in the first lesson.",
+   "Now, chapter one: what is classifier evaluation? The one-line summary on the page is: compare predictions with known outcomes, on patients the model has not seen. Both halves matter. The outcomes must be known, so there is something to compare against, and the patients must be new to the model, so the comparison is honest.",
+   "Here is the basic machinery. A binary classifier produces, for each sample, a score. In this lesson the score is the predicted probability of response. A threshold then turns the score into a call, positive or negative. Comparing the calls with the true outcomes gives four counts. True positives are responders called positive. False positives are non-responders called positive. True negatives are non-responders called negative. And false negatives are responders called negative. These four counts are arranged in a two by two table called the confusion matrix, and every threshold-based measure is simply a ratio of these counts.",
+   "The model used throughout is the logistic model from the Logistic regression lesson, built on three measurements: the IFN gamma score, TMB on the log 2 scale, and the CAF score. It was fitted on the 180 discovery patients and then scored on the 120 Centre C patients, of whom 44, or 37 percent, responded. The page then sorts the measures into three families, each answering a different question, and gives the value of each on Centre C.",
+   "The first family is threshold-based. Its question is: what happens at one chosen cut-off? Its main measures are sensitivity, specificity, PPV, NPV, accuracy and F1. On Centre C, at a threshold of 0.5, sensitivity is 57 percent, specificity is 92 percent, and PPV is 81 percent. The second family is ranking, which is threshold-free. Its question is: do responders receive higher scores than non-responders? Its measures are the ROC curve and AUC, and the precision-recall curve with its average precision. On Centre C, the AUC is 0.888 and the average precision is 0.806.",
+   "The third family is probability quality. Its question is: can a predicted 30 percent be read as a 30 percent chance? Its measures are the calibration plot, the Brier score and the log-loss. On Centre C, the Brier score is 0.136, and the mean prediction is 29 percent against an observed response rate of 37 percent. So the model's probabilities run a little low on average. Keep these three questions apart, because a model can do well on one and poorly on another.",
+   "Next, a table of key terms, with their values at a threshold of 0.5. Sensitivity, also called recall or the true-positive rate, is true positives divided by the sum of true positives and false negatives: the share of true responders who are called positive. On Centre C that is 25 over 44, which is 57 percent. Specificity, or the true-negative rate, is true negatives divided by the sum of true negatives and false positives: the share of true non-responders called negative. On Centre C, 70 over 76, or 92 percent.",
+   "PPV, the positive predictive value, also called precision, is true positives divided by the sum of true positives and false positives: the share of positive calls that are correct. Here, 25 over 31, or 81 percent. NPV, the negative predictive value, is true negatives divided by the sum of true negatives and false negatives: the share of negative calls that are correct. Here, 70 over 89, or 79 percent. Accuracy is true positives plus true negatives, divided by all patients: the share of all calls that are correct. Here, 95 over 120, or 79 percent.",
+   "Prevalence is the share of positives in the population being tested. In Centre C it is 44 over 120, or 37 percent, compared with 35 percent in discovery. The ROC curve plots sensitivity against one minus specificity over every threshold, and the AUC is the area under that curve; on Centre C, the AUC equals 0.888. Finally, calibration is the agreement between predicted probabilities and observed frequencies; on Centre C it is summarised by a Brier score of 0.136. Each of these terms gets its own step in chapter four."
+  ],
+  "why": [
+   "Chapter two: why do we need these measures? The page's short answer: a single number such as accuracy hides which kind of error a model makes, and it depends on how common the positive class is. Four reasons follow.",
+   "First, errors have different costs. Treating a non-responder exposes the patient to the drug's toxicity, with no benefit. Missing a responder withholds a treatment that would have helped. These two error types are not interchangeable, so they need separate rates: sensitivity for the responders, specificity for the non-responders. Second, the cut-off is a choice, not a property of the model. Ranking measures such as AUC describe the model across all possible cut-offs, while the confusion-matrix measures describe only one.",
+   "Third, prevalence changes what a positive call means. Sensitivity and specificity belong to the test itself. PPV and NPV also depend on how common the condition is in the group being tested, so the same test can give very different PPVs in different populations. Fourth, probabilities are often used directly, for example to compute an expected benefit or to communicate risk to a patient. So their numerical accuracy needs checking, and neither AUC nor accuracy checks it.",
+   "The figure in this chapter, titled accuracy under different prevalence of responders, makes the first point concrete. It compares three simple classifiers on Centre C. One says nobody responds, so it always calls negative. One says everybody responds, so it always calls positive. The third is the model at a threshold of 0.5. The chart is a grouped bar chart with four groups: accuracy, sensitivity, specificity and PPV, with one bar per classifier in each group. A menu chooses the prevalence of responders: the observed value of 37 percent, 10 percent, or 2 percent.",
+   "Sensitivity and specificity are fixed properties of each classifier, so those bars do not move. For prevalences other than the observed one, accuracy and PPV are recomputed from sensitivity and specificity, using the same formula as in step 4. Hovering over a bar shows its value, and a line under the chart states the accuracy of nobody responds, the accuracy of the model, and the model's PPV at the chosen prevalence. The page's point is that accuracy alone does not separate these classifiers as prevalence falls.",
+   "Here are the numbers. On Centre C the responder rate is 37 percent, so nobody responds reaches 63 percent accuracy, below the model's 79 percent. But when responders become rare, the trivial classifier reaches the higher accuracy, while having zero sensitivity: it finds no responders at all. This is called the accuracy paradox, and it is the reason sensitivity, specificity and PPV are reported separately rather than folded into one accuracy figure."
+  ],
+  "where": [
+   "Chapter three: where is it used? In short, in any setting where a model assigns samples to classes, from clinical tests to genomic pipelines. The page gives eight examples.",
+   "Diagnostics: screening and detection tests. Blood-based cancer detection, newborn screening and pathogen assays report sensitivity and specificity, and the PPV at the intended prevalence. Screening populations have low prevalence, and that low prevalence dominates the PPV. Variant calling: precision and recall of calls. Variant callers are benchmarked against truth sets, for example GIAB, using precision, recall and F1 for each variant class. Here the true negatives are effectively unbounded, since almost every position in the genome is a true negative, so specificity and ROC curves are rarely used.",
+   "Single-cell: cell-type annotation and doublets. Annotation tools and doublet detectors are compared by precision and recall within each class. Rare cell types need precision-recall measures rather than overall accuracy, which a tool could score well on while missing the rare type entirely. Genomics: regulatory element and variant-effect prediction. Enhancer, splice-site and pathogenicity predictors are tested on data where positives are a small minority, so the area under the precision-recall curve, auPRC, is the usual summary alongside the area under the ROC curve, auROC.",
+   "Clinical prediction: biomarker and risk models. Models for response to therapy, hospital readmission or disease progression are reported with AUC, calibration plots and the Brier score, and reporting guidelines such as TRIPOD ask for both discrimination and calibration. Risk scores: polygenic risk scores. These are evaluated by AUC and by calibration of absolute risk across ancestry groups, because a score can rank people well and still be miscalibrated in a new population.",
+   "Quality control: pass or fail filters. Filters on samples, cells or variants are tuned on the trade-off between discarding good data, which are the false positives here, and keeping bad data, the false negatives. And machine-learning benchmarks: comparing methods. Papers that compare classifiers report AUC and auPRC on held-out data, and it is the confidence interval and the prevalence of the dataset that determine whether a difference between methods is meaningful.",
+   "The chapter ends with when not to use these measures. If the output is a number, use RMSE or R squared instead. If the output is a time to an event, use the concordance index and time-dependent calibration. If there are three or more classes, use precision and recall for each class, with macro or micro averaging, or a multi-class confusion matrix. If the task is ranking a long list where only the top matters, use precision at k, or enrichment. And if the labels themselves are noisy, be aware that these measures then estimate agreement with the labels, not with the biology."
+  ],
+  "how": [
+   {
+    "say": "Chapter four: how it works. This chapter has six steps: the confusion matrix, then the ROC curve and AUC, then precision and recall, then prevalence, then calibration, and finally a lab that compares several models on Centre C using every measure.",
+    "at": ".ch-sub"
+   },
+   {
+    "say": "Step 1: Counting: the confusion matrix and the threshold. The model gives each of the 120 Centre C patients a probability of response. Choosing a threshold, here 0.5, splits them into predicted responders and predicted non-responders. Cross-tabulating those calls with what actually happened gives the four counts. Moving the threshold moves patients from one column of the matrix to the other, and so trades one type of error for the other.",
+    "at": "step 1"
+   },
+   {
+    "say": "The figure, titled threshold and confusion matrix, has two panels and a threshold slider. On the left, every Centre C patient is a dot placed along a horizontal axis of predicted probability of response, from 0 to 1. The dots are split into two bands by actual outcome: responders in one band, non-responders in the other. A vertical line marks the threshold; patients to the right of it are called positive, and patients to the left are called negative. Hovering over a dot shows the patient's ID, phenotype, prediction and outcome.",
+    "at": "step 1"
+   },
+   {
+    "say": "On the right is the resulting confusion matrix. Its rows are the actual outcome, responded and no response, and its columns are the prediction, positive and negative. So the top row holds true positives and false negatives, and the bottom row holds false positives and true negatives. The solid-coloured cells, on the diagonal, are correct calls; the paler cells are errors. Below the matrix are the totals called positive and called negative, and readouts show sensitivity, specificity, PPV, NPV and accuracy. Dragging the threshold updates them all.",
+    "at": "step 1"
+   },
+   {
+    "say": "A worked example reads the matrix at a threshold of 0.5, on Centre C, with n equal to 120. 31 patients are called positive, and 25 of them responded. 44 patients actually responded, and the model found 25 of them. So sensitivity is 25 divided by 25 plus 19, which is 57 percent: of the responders, how many were found. Specificity is 70 divided by 70 plus 6, which is 92 percent: of the non-responders, how many were correctly left out.",
+    "at": "step 1"
+   },
+   {
+    "say": "PPV is 25 divided by 25 plus 6, which is 81 percent: of those called positive, how many responded. And NPV is 70 divided by 70 plus 19, which is 79 percent: of those called negative, how many did not respond. Now move the threshold. Lowering it to 0.3 gives a sensitivity of 77 percent and a specificity of 91 percent. Raising it to 0.7 gives a sensitivity of 43 percent and a specificity of 96 percent. Sensitivity and specificity always move in opposite directions as the threshold moves.",
+    "at": "step 1"
+   },
+   {
+    "say": "Check yourself. Why can sensitivity and specificity be reported without knowing the proportion of responders, while PPV cannot? The answer: sensitivity uses only the responders, which is the first row of the matrix, and specificity uses only the non-responders, the second row. So each is unaffected by how many patients are in the other row. PPV and NPV mix the two rows within a column, so they change whenever the row totals change. Step 4 shows exactly how.",
+    "at": "step 1"
+   },
+   {
+    "say": "Step 2: Sweeping the threshold: the ROC curve and AUC. Step 1 gave one pair of sensitivity and specificity for each threshold. The receiver operating characteristic curve, or ROC curve, plots all of these pairs at once. Sensitivity, the true-positive rate, goes on the vertical axis. One minus specificity, the false-positive rate, goes on the horizontal axis. A random score follows the diagonal from the bottom-left corner to the top-right. A perfect score passes through the top-left corner, where every responder is found and no non-responder is flagged.",
+    "at": "step 2"
+   },
+   {
+    "say": "The area under this curve, the AUC, has a direct meaning. It is the probability that a randomly chosen responder has a higher score than a randomly chosen non-responder, with ties counting one half. On Centre C there are 44 responders and 76 non-responders, so 44 times 76, which is 3344, such pairs. The AUC is 0.888, meaning the model ranks the responder higher in about 89 percent of those pairs.",
+    "at": "step 2"
+   },
+   {
+    "say": "The figure, ROC curve of the model on Centre C, shows the curve with the area beneath it lightly shaded, a dashed diagonal labelled random score, and the AUC printed in the corner. Each step along the curve is one patient: taking patients in descending order of score, the curve moves up for a responder and right for a non-responder. A marker shows the operating point of the threshold chosen on the slider, and hovering over the curve shows the threshold, sensitivity and specificity at that point.",
+    "at": "step 2"
+   },
+   {
+    "say": "A button, Draw random pairs, repeatedly picks one random responder and one random non-responder, reports the last pair and whether it was ranked correctly, and tracks how often the responder had the higher score. The page explains what to take from this. With 120 patients, the AUC is imprecise: the Hanley and McNeil standard error is 0.035, giving an approximate 95 percent interval from 0.82 to 0.96. The drawn pairs fluctuate around the AUC and approach it as their number grows. AUC does not depend on prevalence, and it is unchanged by any monotone transformation of the scores, meaning any change that keeps their order, including the recalibration in step 5.",
+    "at": "step 2"
+   },
+   {
+    "say": "Step 3: the Precision-recall curve. The ROC curve uses the false-positive rate, which divides by all non-responders, here 76. When negatives vastly outnumber positives, many false positives barely move that rate. The precision-recall curve, or PR curve, instead plots precision, which is PPV, against recall, which is sensitivity. Now every false positive directly lowers precision. A random classifier gives a horizontal line at the prevalence, 37 percent, not at 0.5. The summary is the average precision, or AP, the area under the PR curve; here, AP is 0.806.",
+    "at": "step 3"
+   },
+   {
+    "say": "In the figure, recall runs along the horizontal axis and precision up the vertical axis. As the threshold is lowered, recall rises and precision falls, so the curve generally runs from the upper left down to the lower right. A dashed horizontal line marks the precision of a random classifier, which equals the prevalence. A marker shows the operating point at the chosen threshold, and hovering shows the threshold at each point. The readouts give precision, recall, F1, the average precision and the baseline precision.",
+    "at": "step 3"
+   },
+   {
+    "say": "The curve starts at the left with the few highest-scoring patients. Its first points can be noisy, because when only a few patients have been called, a single false positive among them lowers precision sharply. F1 is the harmonic mean of precision and recall: two times precision times recall, divided by precision plus recall. It summarises one operating point, while AP summarises the whole curve. Note that neither F1 nor AP uses the true negatives.",
+    "at": "step 3"
+   },
+   {
+    "say": "Step 4: Imbalance and prevalence. Sensitivity and specificity describe how the model treats responders and non-responders separately, so they carry over to a population with a different mix. PPV does not. By Bayes' rule, for a prevalence written pi, PPV equals sensitivity times pi, divided by the sum of two terms: sensitivity times pi, plus one minus specificity, times one minus pi. In words, the top is the share of the population who are true positives, and the bottom adds the share who are false positives. So PPV is the fraction of all positive calls that are true.",
+    "at": "step 4"
+   },
+   {
+    "say": "Put in numbers. The model's operating point at 0.5 has sensitivity 57 percent and specificity 92 percent. Apply it to a population of 10,000 people with 1 percent responders. It finds 57 of the 100 responders, and also flags 782 non-responders. So its PPV is 6.8 percent: about 13.8 false positives for every true positive. And this is with exactly the same ROC curve as on Centre C.",
+    "at": "step 4"
+   },
+   {
+    "say": "The figure, same model, different prevalence, has two sliders, prevalence and threshold. The prevalence slider steps through 0.5, 1, 2, 5, 10 and 20 percent, the observed Centre C value, then 50 and 70 percent. The Centre C scores are reweighted so that responders make up the chosen share of the population, and sensitivity and specificity at each threshold stay unchanged. The left panel is the ROC curve, and it does not change. The right panel is the PR curve, and both the curve and its dashed random baseline move with prevalence. Readouts show the unchanged AUC, the average precision, PPV, NPV, accuracy, the accuracy of nobody responds, and false positives per true positive.",
+    "at": "step 4"
+   },
+   {
+    "say": "What the figure shows is this. As prevalence falls, AUC stays constant while PPV and AP fall, so a model with a high AUC can still have a low PPV in a screening population. Conversely, a PPV or AP measured at one prevalence cannot be transferred to another without reweighting in this way. Imbalance is therefore not a flaw of the model; it changes which measure answers the question. Centre C is only mildly imbalanced, at 37 percent positive, so the effects in this figure appear mainly at the low-prevalence settings.",
+    "at": "step 4"
+   },
+   {
+    "say": "Check yourself. A test has 90 percent sensitivity and 90 percent specificity. What is its PPV at 1 percent prevalence? Work it per 1,000 people. 10 have the condition, and 9 of them are found. 990 do not, and 10 percent of them, which is 99, are flagged. So PPV is 9 divided by 9 plus 99, which is 8.3 percent. Even a test with 90 percent sensitivity and 90 percent specificity yields mostly false positives at low prevalence.",
+    "at": "step 4"
+   },
+   {
+    "say": "Step 5: Calibration: do the probabilities mean what they say? A model is calibrated if, among patients given a predicted probability of 0.3, about 30 percent actually respond. A reliability diagram checks this. Patients are grouped by predicted probability, and for each group the mean prediction, on the horizontal axis, is plotted against the observed response rate, on the vertical axis. Points on the diagonal indicate good calibration. Points below it mean the predictions are too high, and points above it mean they are too low.",
+    "at": "step 5"
+   },
+   {
+    "say": "The Brier score is the mean squared difference between each prediction and the outcome, coded 0 or 1. It summarises both discrimination and calibration, and lower is better. As a reference, always predicting the prevalence for every patient gives a Brier score of 0.232 on Centre C.",
+    "at": "step 5"
+   },
+   {
+    "say": "The figure is the reliability diagram on Centre C. Patients are sorted by predicted probability and cut into equal-sized groups; a menu sets the number of groups to 3, 5 or 8. Each group is a marker whose area is proportional to group size, with a vertical bar showing the 95 percent Wilson interval for its observed rate. Ticks along the bottom mark the individual predictions. A second panel beside it is a histogram of predicted probabilities, with separate bars for responders and non-responders.",
+    "at": "step 5"
+   },
+   {
+    "say": "Two sliders distort the model on purpose. Sharpness multiplies the log-odds, so values above 1 make predictions more extreme. Shift adds a constant to the log-odds, moving all predictions up or down. A reset button restores the original model. Neither slider changes the ranking of patients, and hence neither changes the AUC. Readouts show the unchanged AUC, the Brier score, the Brier score of predicting the prevalence, the log-loss, the mean prediction and the observed rate.",
+    "at": "step 5"
+   },
+   {
+    "say": "On Centre C, the model's mean prediction is 29.3 percent against an observed rate of 36.7 percent, with a Brier score of 0.136. Doubling the log-odds leaves the AUC at 0.888 but changes the Brier score to 0.155, which is worse. Adding 1 to the log-odds changes it to 0.126, which is better, because it corrects the predictions that were running too low. So AUC and calibration are separate properties: a model can rank perfectly and still give probabilities that are too extreme or too high.",
+    "at": "step 5"
+   },
+   {
+    "say": "Calibration can be repaired without retraining the model. Platt scaling fits exactly the slope and intercept on the log-odds that the two sliders vary here, and isotonic regression fits a step function instead. But the repair must be fitted on data not used to judge it. A final caution: with 120 patients, each of the five groups holds about 24 patients, and its interval is wide, so small departures from the diagonal are not evidence of miscalibration.",
+    "at": "step 5"
+   },
+   {
+    "say": "Step 6: Lab: compare models with every measure. Each model is fitted on the discovery patients from Centres A and B, and evaluated on the 120 Centre C patients. Features are standardised before fitting. The lab has three small panels for the selected model: the ROC curve for ranking, the precision-recall curve for the trade-off, and a reliability diagram for calibration, with the threshold marked as an operating point on the first two.",
+    "at": "step 6"
+   },
+   {
+    "say": "A menu chooses the model: the true three, meaning IFN gamma plus TMB plus CAF; IFN gamma only; PD-L1 only; centre only; all 10 features; and finally all 10 features fitted on only the first 30 discovery patients, which is there to show overfitting. A slider sets the threshold. Readouts give the training AUC, the Centre C AUC with an approximate 95 percent interval, the average precision, the Brier score, the log-loss, and the sensitivity, specificity and PPV at the threshold. A table then suggests things to try, what you will see, and what it means.",
+    "at": "step 6"
+   },
+   {
+    "say": "First: switch from IFN gamma only to the true three. The AUC goes from 0.852 to 0.888, and the Brier score from 0.149 to 0.136. Informative features raise the ranking measures. But intervals of about plus or minus 0.07 on 120 patients mean that small AUC differences between models are not reliable. Second: PD-L1 only. The AUC is 0.780 and the average precision 0.648. A proxy marker can rank patients reasonably, because it is induced by the causal feature, but it ranks less well than the model that contains the cause.",
+    "at": "step 6"
+   },
+   {
+    "say": "Third: centre only. The AUC is 0.500 and the Brier score 0.235. Centre is only weakly related to response in Centres A and B, with a training AUC of 0.549, and all Centre C patients share one value, so the model cannot rank them: every patient gets the same score, and the ROC curve is the diagonal. Its predictions sit at about the prevalence level, giving a Brier score of 0.235, compared with 0.232 for predicting the exact prevalence.",
+    "at": "step 6"
+   },
+   {
+    "say": "Fourth: all 10 features, fitted on 30 patients. The training AUC is 0.932, but on Centre C it is 0.793; the Brier score is 0.199 and the log-loss 0.693. Few patients and many features overfit, so the training AUC is the most favourable number on display. On Centre C, the log-loss is 0.693 against 0.425 for the true three, and the Brier score 0.199 against 0.136: the extra features degrade the probabilities more than the ranking.",
+    "at": "step 6"
+   },
+   {
+    "say": "And fifth: with the true three model, move the threshold from 0.5 to 0.3. Sensitivity goes from 57 percent to 77 percent, specificity from 92 to 91 percent, and PPV from 81 to 83 percent. The AUC and the curves do not change at all, only the operating point moves along them. The threshold should follow from the relative costs of the two errors.",
+    "at": "step 6"
+   }
+  ],
+  "pitfalls": [
+   "Chapter five: pitfalls. For each common problem, the page gives the symptom that reveals it, its cause, and how to address it. There are eight.",
+   "One: accuracy under imbalance. The symptom is that accuracy looks high, yet few positives are found. At 2 percent prevalence, the classifier that says nobody responds has 98 percent accuracy and zero sensitivity. The cause: accuracy is dominated by the majority class. The fix: report sensitivity, specificity and PPV, and use precision-recall measures when positives are rare.",
+   "Two: AUC read as PPV. The symptom is an excellent AUC, but most positive calls are wrong. The AUC here is 0.888, yet at 1 percent prevalence the PPV at a threshold of 0.5 would be 6.8 percent. The cause: AUC ignores prevalence. The fix: state the intended prevalence, and report PPV and average precision for it.",
+   "Three: choosing the threshold on the test data. The symptom is that sensitivity and specificity look better than they really are. Take the threshold that maximises sensitivity plus specificity minus 1. It is 0.39 on discovery, but 0.25 on Centre C. Chosen on Centre C itself, it gives a sensitivity of 84 percent and a specificity of 87 percent. Carried over honestly from discovery, it gives 68 and 92 percent. The cause: a threshold tuned on the evaluation data is part of the model. The fix: fix the threshold before touching the test set.",
+   "Four: the Youden point ignores costs. The symptom is a best threshold that suits nobody. The Youden point, the point on the ROC curve farthest from the diagonal, assumes that false positives and false negatives cost the same, and that the prevalence is that of the sample. The fix: pick the threshold from the clinical costs and the target prevalence, or from a required sensitivity.",
+   "Five: no uncertainty on the metric. The symptom is two models with AUCs of 0.80 and 0.82 being declared different. On 120 patients, the AUC of the true-three model is 0.888 plus or minus 0.068. The cause: test sets are small and the metrics are noisy. The fix: report intervals, from the bootstrap or the Hanley and McNeil formula, and compare models on the same patients with a paired test such as DeLong's.",
+   "Six: discrimination without calibration. The symptom is a good AUC but poor probabilities. Doubling the log-odds leaves the AUC at 0.888, while the Brier score moves from 0.136 to 0.155. The fix: draw a reliability diagram, report the Brier score or log-loss, and recalibrate on separate data before the probabilities are used in decisions.",
+   "Seven: averaging over subgroups. The symptom is one pooled number that hides weak groups. The pooled AUC is 0.888. Within phenotype, it is 0.653 for inflamed tumours, with n equal to 39; 0.603 for excluded tumours, with n equal to 35; and 0.916 for desert tumours, with n equal to 46. These within-group AUCs also rest on fewer patients. The cause: part of the pooled AUC comes from differences between the groups, not from ranking within them. The fix: report the measures within clinically relevant subgroups, together with their sample sizes.",
+   "And eight: evaluating on the training distribution. The symptom is performance that drops in a new centre. The model fitted on 30 patients has a training AUC of 0.932, against 0.793 on Centre C. Prevalence also differs between sites: 35 percent in discovery and 37 percent in Centre C. The fix: evaluate on independent cohorts, use nested cross-validation inside the training data, and report calibration for each site."
+  ],
+  "recap": [
+   "Chapter six: the recap. Here are the key points of this lesson.",
+   "A threshold turns a score into a call. Comparing calls with outcomes gives the confusion matrix, with its true positives, false positives, true negatives and false negatives, and every threshold-based measure is a ratio of these counts. Sensitivity and specificity describe the test and are unaffected by prevalence. PPV and NPV also depend on prevalence, through Bayes' rule.",
+   "The ROC curve plots sensitivity against one minus specificity over all thresholds. AUC is the probability that a random responder outranks a random non-responder, and it does not depend on prevalence. The precision-recall curve is preferable when positives are rare, because false positives directly reduce precision. Its random baseline is the prevalence, and it changes with prevalence.",
+   "Accuracy can be high for a classifier that finds no positives, so report both error rates and the PPV. Calibration, checked with a reliability diagram, the Brier score or the log-loss, tells you whether probabilities can be taken literally. It is independent of AUC, and it can be repaired by recalibration on separate data.",
+   "Metrics from small test sets are imprecise, so report confidence intervals, and fix the threshold before testing. Finally, evaluate on independent patients, here Centre C, report the prevalence, and check performance in subgroups and at new sites.",
+   "The page closes with the same measures in code. All of them are available in scikit-learn and in R; the threshold-free measures take the scores, while the others take the thresholded calls. In Python, starting from predicted probabilities and zero-or-one outcomes on held-out patients, the code builds the confusion matrix at 0.5 and computes sensitivity, specificity and PPV. It then computes the AUC and ROC curve, the precision-recall curve and average precision, the Brier score and log-loss, and a calibration curve with five equal-sized groups for the reliability diagram. It applies Bayes' rule to get the PPV at a prevalence of 1 percent, and bootstraps the AUC 1000 times to print a 95 percent interval.",
+   "The R version does the same with base R and two packages. It tabulates predicted against actual calls to get sensitivity, specificity and PPV, uses pROC for the ROC curve, the AUC and its DeLong confidence interval, and PRROC for the area under the precision-recall curve. It computes the Brier score as the mean squared difference, and builds the reliability diagram by cutting predictions into five equal-sized groups and comparing the mean prediction with the observed rate in each.",
+   "That is the end of this lesson. For more, the page points to the Logistic regression lesson, and to the lesson on a biomarker classifier with nested cross-validation."
+  ]
+ },
+ "revision": {
+  "what": [
+   "Quick revision: evaluating a classifier. A threshold turns each score into a call; comparing calls with outcomes gives the confusion matrix of true and false positives and negatives. Sensitivity is the share of responders found; specificity, the share of non-responders correctly left out; PPV, the share of positive calls that are right. On Centre C at 0.5: sensitivity 57 percent, specificity 92 percent, PPV 81 percent, AUC 0.888, Brier score 0.136."
+  ],
+  "why": [
+   "Three questions, three families: what happens at one cut-off, how well the scores rank, and whether the probabilities are trustworthy. Accuracy hides the error type and depends on prevalence: when responders are rare, nobody responds beats the model on accuracy with zero sensitivity. That is the accuracy paradox.",
+   "Sensitivity and specificity belong to the test; PPV and NPV also depend on how common response is in the tested group. Probabilities used directly for decisions need their own check, which neither AUC nor accuracy provides."
+  ],
+  "where": [
+   "Screening reports PPV at the intended prevalence; variant calling and rare classes use precision and recall; clinical models report AUC and calibration. For numeric, survival or multi-class outcomes, use other measures."
+  ],
+  "how": [
+   {
+    "say": "The model gives each Centre C patient a probability; at a threshold of 0.5, 31 are called positive and 25 of them responded, out of 44 responders. Lowering the threshold raises sensitivity and lowers specificity: they always move in opposite directions.",
+    "at": "step 1"
+   },
+   {
+    "say": "The ROC curve plots sensitivity against one minus specificity over every threshold; AUC is the chance a random responder outscores a random non-responder, here 0.888, with a 95 percent interval of about 0.82 to 0.96. AUC ignores prevalence and any change that keeps the order of the scores.",
+    "at": "step 2"
+   },
+   {
+    "say": "The precision-recall curve suits rare positives, because every false positive lowers precision. Its random baseline is the prevalence, not 0.5, and its summary is the average precision, here 0.806. F1 summarises one point on it.",
+    "at": "step 3"
+   },
+   {
+    "say": "PPV depends on prevalence through Bayes' rule. At 1 percent prevalence, this model's PPV drops to 6.8 percent with the same ROC curve. A test with 90 percent sensitivity and specificity has a PPV of only 8.3 percent at 1 percent prevalence.",
+    "at": "step 4"
+   },
+   {
+    "say": "Calibration asks whether a predicted 30 percent means 30 percent. Check it with a reliability diagram and the Brier score; it is separate from AUC and can be repaired on separate data.",
+    "at": "step 5"
+   },
+   {
+    "say": "Informative features raise AUC and improve Brier score; a proxy like PD-L1 ranks less well than the cause. AUC intervals on 120 patients are about plus or minus 0.07. Few patients with many features overfit: a training AUC of 0.932 falls to 0.793 on Centre C. Moving the threshold changes only the operating point, so set it from the costs of the two errors.",
+    "at": "step 6"
+   }
+  ],
+  "pitfalls": [
+   "Main pitfalls: accuracy under imbalance; reading AUC as PPV; choosing the threshold on the test data; ignoring error costs; no confidence interval; good AUC with poor calibration; pooled numbers hiding weak subgroups; and evaluating on the training distribution. Fix the threshold before testing, report intervals and subgroup results, and recalibrate only on separate data."
+  ]
+ }
+}

@@ -1,0 +1,218 @@
+{
+ "explain": {
+  "what": [
+   "Cross-validation and data leakage. Cross-validation is a way to estimate how well a modelling procedure will predict new samples. It works by repeatedly holding out part of the data, fitting the model on the rest, and scoring it on the part that was held out. There is one condition: the estimate is only valid if every step that learns from the data, including feature selection, scaling and tuning, is repeated inside each training part. If a step is done once on all the data instead, information from the held-out samples leaks into the model, and the estimate looks better than the model really is. That leak is what the second half of the title refers to.",
+   "The running example is the same as on every page of this site. It is a simulated study of 180 lung cancer patients treated with an anti PD-1 immunotherapy. Only 63 of the 180, or 35 percent, responded. For each patient there is a tumour biopsy, with gene expression, mutations and PD-L1 staining, plus basic clinical data. A further 120 patients from a third hospital are kept aside for validation. Because the data are simulated, the true rule behind response is known, so every model can be checked against it. Under the study card, a panel lets you peek at the first 10 patients, with a description of each column; those columns are explained in detail in the first lesson.",
+   "The question for this page is: with only 180 discovery patients, how well will a response model perform on new patients? And how can that estimate be made without wasting data, and without overstating performance?",
+   "Chapter one: what is cross-validation? The one-line summary on the page is: split the data into k parts, hold out each part once, and average the k scores. Cross-validation, often shortened to CV, is a resampling method for estimating predictive performance. The patients are divided into k folds of nearly equal size. The model is fitted k times, each time on k minus 1 folds, and scored on the one remaining fold. So every patient is predicted exactly once, by a model that did not see that patient during fitting. The k scores are then averaged, and that average is called the CV estimate.",
+   "The diagram on the page shows this for stratified 5-fold CV of a logistic regression on three measurements: the IFN gamma score, TMB and the CAF score, in the 180 discovery patients. Picture five rows, labelled round 1 to round 5. Each row is a bar of the discovery patients split into five blocks. In each round, one block, a different one each time, is coloured orange as the test fold, and it is labelled with its size and its number of responders. The other four blocks are blue, the training folds. To the right of each row is that round's test-fold AUC, written as a number and drawn as a short bar. Underneath, a mean row gives the average, with the note that each patient is in exactly one test fold and that the model is refitted in every round.",
+   "The result: the CV estimate of the AUC is 0.86. As a reminder, AUC is the probability that a randomly chosen responder is scored higher than a randomly chosen non-responder, where 0.5 is chance and 1 is a perfect ranking. For comparison, the same model fitted to all 180 patients reaches an AUC of 0.89 on the 120 Centre C patients. So the CV estimate, made without touching Centre C, lands close to the external result.",
+   "Next comes a table of key terms, each tied to the study. A fold is one of the k parts the data are divided into; here, 5 folds of 36 patients. The training fold and the test fold are, in one round, the k minus 1 folds used for fitting and the single fold used for scoring; in round 1, 144 patients are used to fit and 36 are scored. The CV estimate is the mean of the k fold scores; here, an AUC of 0.86. An out-of-fold prediction is the prediction for a patient from the model that did not see that patient; there is one per patient, 180 in total.",
+   "Stratified CV means the folds keep the class balance of the whole data set; here, each fold has 12 to 13 responders. Grouped CV means related samples, such as samples from the same patient, donor or centre, are kept in the same fold; in the study, the example is leave-one-centre-out: train on Centre A, test on Centre B. A hyperparameter is a setting chosen before fitting, for example the number of genes or a penalty; here, the number of features in a signature.",
+   "Nested CV is a CV inside a CV: an inner CV chooses the hyperparameters inside each outer training set, and the outer folds score the whole procedure. It is covered in chapter 4, step 5. And data leakage means that information from the test samples influences the model or its settings. The study example is choosing genes on all patients before splitting. Keep these terms in mind, because each one gets its own step later in the lesson."
+  ],
+  "why": [
+   "Chapter two: why do we need it? This chapter asks what a performance estimate should provide, and where simpler approaches fall short.",
+   "The page lists three requirements. First, the estimate should use patients the model has not seen. Performance on the training patients is optimistic, because the fit has adapted to their noise as well as to the real signal. Second, it should be precise enough to act on. With 180 patients and 63 responders, a single held-out set of a few dozen patients gives a noisy estimate. Third, it should cover the whole procedure, including feature selection and tuning, so that the estimate refers to what will actually be deployed. Scoring on the training data fails the first requirement. A single hold-out split often fails the second.",
+   "A figure makes the second point visible. It compares one hold-out split with 5-fold cross-validation, each repeated 150 times. Each repetition reshuffles the patients. A hold-out repetition fits the three-feature logistic regression on one stratified split and scores the held-out patients. A CV repetition averages the five fold AUCs. The figure is a histogram: estimated AUC runs along the horizontal axis, and the height of each bar counts how many of the 150 repetitions landed there. Hold-out results and CV results are drawn in two colours side by side. A narrower spread means a more precise method. A dashed vertical line marks the AUC on Centre C of the model fitted to all discovery patients. You can change the held-out fraction, and hover a bar to see its count.",
+   "Here is what it shows. With 30 percent held out, which is about 54 patients, the hold-out AUC ranges from 0.75 to 0.98 across reshuffles, depending only on which patients happen to be held out. The middle 80 percent of repetitions spans 0.80 to 0.93. Repeated 5-fold CV estimates span only 0.86 to 0.87, because every patient is scored, and each model is fitted on 80 percent of the data. One caution: neither method gives the true performance on a new population. The Centre C value is itself an estimate, from 120 patients at a different centre.",
+   "A worked example then looks at training-set performance. The same model, scored on the 180 patients it was fitted to, has an AUC of 0.87. With only three features, the optimism is small. But with hundreds of candidate features and a selection step, the optimism becomes large, as chapter 4, step 4 shows. And only an estimate that repeats the selection on held-out data reveals it.",
+   "The chapter closes with a table comparing five approaches, by the data used for scoring, whether the result is fair after tuning, the cost, and what it actually estimates. First, scoring on the training data. It scores on all the data, it is not fair after tuning, it costs 1 fit, and it is optimistic: it is not an estimate of performance on new data at all. Second, a single hold-out split. It scores on part of the data, it is fair after tuning only if tuning used a separate validation set, it costs 1 fit, and it is unbiased for a model trained on less data, but noisy.",
+   "Third, k-fold CV, the row the page highlights. It scores on all the data. It is fair after tuning only if every data-driven step is inside the folds. It costs k fits. And it estimates the procedure, slightly pessimistically, because each model is trained on k minus 1 over k of the data. Fourth, nested CV. It scores on all the data, it is fair even including tuning, and its cost is k, times the number of inner folds, times the number of settings tried. It estimates the procedure including its tuning step. Fifth, external validation, here on Centre C. It scores on a separate cohort, it is fair, it costs 1 fit, and it estimates the final model in a new setting. That is the strongest evidence of the five."
+  ],
+  "where": [
+   "Chapter three: where is it used? In short, in any study that has to estimate predictive performance, or choose model settings, from a limited number of samples. The page gives eight examples.",
+   "Clinical biomarkers: response and prognosis signatures. Cohorts of 50 to 300 patients are too small to set aside a large test set. So gene selection, scaling and the penalty, for example with the R function cv dot glmnet, are all chosen inside the CV loop, and an independent cohort is used for the final check. Multi-centre studies: leave-one-centre-out. Each centre, or each sequencing batch, is held out in turn. This estimates performance at a hospital or batch not seen during training, which is usually the question a clinical signature has to answer.",
+   "Single-cell: cell-type and cell-state classifiers. Cells from one donor are highly correlated, so the folds are formed by donor, for example with scikit-learn's GroupKFold. Otherwise the classifier is scored on near-copies of its own training cells. Digital pathology: tiles from whole-slide images. Hundreds of image tiles come from each slide. Splitting tiles at random places the same tumour in both the training and the test folds, so splits are made by patient or by slide.",
+   "Sequence models, for proteins, enhancers and variants. Homologous sequences behave alike, so folds are formed by sequence-similarity clusters or by chromosome. That way a model is not rewarded for recognising near-duplicates. Microbiome and multi-study work: leave-one-study-out. Disease classifiers built from several public cohorts are evaluated by training on all but one study and testing on the remaining one, which exposes study-specific technical effects.",
+   "Model choice: tuning hyperparameters. The penalty lambda, the number of genes, the tree depth, or the number of neighbours are chosen by their CV score. The score of the chosen setting then needs nested CV or a separate test set, because it was used to make the choice. And outside biology, it is standard practice in machine learning. k-fold CV, often with k equal to 5 or 10, is the default evaluation in scikit-learn, caret and tidymodels, and the basis of most hyperparameter search tools.",
+   "The chapter ends with when not to use cross-validation, or at least not on its own. First, when the data set is large enough that a single hold-out set gives a precise estimate; CV then mainly adds computation. Second, when the model will be used prospectively on future samples; then a split by time is closer to the real use. Third, as a substitute for external validation, because all CV folds share the centres, protocols and selection biases of the discovery cohort. And for inference, meaning estimating an effect with a confidence interval, a model is usually fitted to all the data instead."
+  ],
+  "how": [
+   {
+    "say": "Chapter four: how it works. This chapter goes through six steps, from the basic k-fold loop, through stratification, grouped folds, leakage and nested CV, to a complete pipeline checked on Centre C.",
+    "at": ".ch-sub"
+   },
+   {
+    "say": "Step 1: the k-fold loop. The procedure is: shuffle the patients, cut them into k folds, and then, for each fold in turn, fit on the other folds and score the held-out one. The figure shows this one round at a time. At the top is a grid. Each column is one of the 180 discovery patients, sorted so that the responders are on the right, marked by a bar below the grid. Each row is one round. In each row, training patients are blue and the test fold is orange, and the number of responders in that round's test fold is written at the end of the row.",
+    "at": "step 1"
+   },
+   {
+    "say": "Below the grid is a chart of the test-fold AUC of each round, one dot per round, with a reference line for Centre C. After the last round, a band appears showing the mean plus or minus one standard deviation. You can set k with a slider from 2 to 10, switch stratification by response on or off, run the rounds one at a time or all together, and reshuffle. Hovering a cell or a dot gives details.",
+    "at": "step 1"
+   },
+   {
+    "say": "What to take from it. Each patient appears in exactly one orange cell. The fold AUCs vary from round to round, because at k equal to 5 each test fold holds only 36 patients. And one subtle point: the final model is fitted to all 180 patients. The CV estimate describes that procedure, meaning what you get when you fit this kind of model to this much data, not one particular fitted model.",
+    "at": "step 1"
+   },
+   {
+    "say": "Step 2: stratification, the choice of k, and the variance of the estimate. With 35 percent responders, a random 10-fold split can leave a test fold with very few of them. Across 40 reshuffles, test folds held anywhere from 1 to 13 responders without stratification, and only 6 to 7 with it. Stratified CV deals responders and non-responders into the folds separately, like dealing two decks of cards, so each fold keeps the overall class balance.",
+    "at": "step 2"
+   },
+   {
+    "say": "The figure repeats CV with different shuffles. The horizontal axis has four groups: k equal to 2, 3, 5 and 10. Each dot is one complete CV run, meaning the mean of its k fold AUCs, with a different random shuffle, 40 dots per k. Random folds and stratified folds are drawn in two colours, side by side, and a dashed horizontal line marks the Centre C AUC. A tight cluster of dots means the estimate barely depends on the shuffle. Hovering a dot shows its fold details.",
+    "at": "step 2"
+   },
+   {
+    "say": "Three observations follow. First, the choice of k. Each model is trained on k minus 1 over k of the patients: 90 patients at k equal to 2, and 162 at k equal to 10. Small k is therefore slightly pessimistic. Here the mean stratified estimate is 0.864 at k equal to 2 and 0.865 at k equal to 10, so the difference is tiny. k of 5 or 10 is the usual compromise. Leave-one-out, where k equals n, the number of samples, is nearly unbiased, but costly and variable.",
+    "at": "step 2"
+   },
+   {
+    "say": "Second, variance. The standard deviation across shuffles at k equal to 5 is 0.007 with stratified folds and 0.009 with random folds. Repeated CV averages several shuffles. That removes this shuffle-to-shuffle variation, but not the more basic uncertainty of having only 180 patients.",
+    "at": "step 2"
+   },
+   {
+    "say": "Third, the fold standard deviation is not a standard error. At k equal to 5, the fold AUCs have an average standard deviation of 0.062. It is tempting to divide that by the square root of k to get a standard error. But the training sets overlap, which makes the fold scores correlated, so dividing by the square root of k understates the uncertainty. In fact, no unbiased estimator of this variance exists, as Bengio and Grandvalet showed in 2004. The advice is to report the range across folds, or a bootstrap interval.",
+    "at": "step 2"
+   },
+   {
+    "say": "Check yourself. A study reports a 10-fold CV AUC of 0.81, plus or minus 0.02 as a standard error, from 120 patients. Why is the plus or minus 0.02 likely too small? The answer: the ten fold scores come from models trained on overlapping data, where each pair of models shares 80 percent of its training patients, and they are scored on small, correlated test folds. So they are not ten independent measurements. Treating them as independent, and dividing the standard deviation by the square root of 10, understates the uncertainty. A more informative summary gives the fold range, a bootstrap interval of the out-of-fold predictions, or results on an independent cohort.",
+    "at": "step 2"
+   },
+   {
+    "say": "Step 3: grouped CV, where related samples stay together. CV assumes that the test fold is as new to the model as a future patient would be. That fails when samples are related. Here, each patient is given 3 simulated biopsies, with some biopsy-to-biopsy variation. With random folds, most patients have biopsies on both sides of the split, and a flexible model can score a test biopsy simply by recognising its sibling in the training set. Grouped CV keeps all biopsies of a patient in one fold. The model here is k-nearest neighbours on the standardised IFN gamma score, log 2 TMB, and CAF score.",
+    "at": "step 3"
+   },
+   {
+    "say": "The figure has two panels. On the left are the biopsies of the discovery patients in one round, plotted by standardised IFN gamma against standardised log 2 TMB. Orange biopsies are the test fold, and each grey segment joins a test biopsy to its nearest training biopsy. When those segments are very short, the nearest neighbour is usually the same patient's other biopsy. On the right, the CV estimate is plotted against the biopsy-to-biopsy variation, measured in units of the between-patient standard deviation. There are three lines: random folds, grouped folds, and the AUC on one biopsy per Centre C patient. Controls set the variation, the number of neighbours, and whether the left panel uses random or grouped folds.",
+    "at": "step 3"
+   },
+   {
+    "say": "The results. At a variation of 0.1, with 5 neighbours, 68 of the 108 test biopsies in round 1 have a sibling as their nearest training biopsy. Random folds give an AUC of 0.919, grouped folds 0.826, and Centre C, where every patient is genuinely new, 0.813. So the grouped estimate matches the external result, and the random one is inflated. With 1 neighbour and a variation of 0.05, the effect is extreme: 0.967 for random folds against 0.705 for grouped. At a variation of 1, the siblings are no more alike than strangers, and the two schemes agree, at 0.709 against 0.727. The same issue applies to cells from one donor, tiles from one slide, repeated visits, and technical replicates.",
+    "at": "step 3"
+   },
+   {
+    "say": "A worked example then groups by centre, which is leave-one-centre-out. The discovery patients come from two centres, so a model can be trained on one and tested on the other. For the three-feature logistic regression: tested on Centre A, 100 patients, the AUC is 0.842, and the mean predicted probability is 25 percent against an observed response rate of 31 percent. Tested on Centre B, 80 patients, the AUC is 0.846, with a mean predicted probability of 44 percent against an observed response rate of 40 percent.",
+    "at": "step 3"
+   },
+   {
+    "say": "For comparison, stratified 5-fold CV over both centres gave 0.860. So ranking transfers between centres, because the true response rule is the same in both. What differs is the base rate, and that shows up in the calibration: the model under-predicts at Centre A and over-predicts at Centre B. Leave-one-centre-out estimates performance at an unseen centre, which random folds cannot do.",
+    "at": "step 3"
+   },
+   {
+    "say": "Step 4: leakage, by selecting features before splitting. To mimic a gene-expression study, 1,000 random noise features, standard normal values unrelated to response, are added to the 10 cohort measurements. The classifier is a weighted signature: take the m features with the largest absolute t-statistic, standardise them, and sum them, using their t-statistics as weights. Two pipelines differ only in where the selection happens. The leaky pipeline ranks the features on all 180 patients, and then cross-validates the signature on the chosen features. The correct pipeline ranks the features inside each training fold, on the training patients only.",
+    "at": "step 4"
+   },
+   {
+    "say": "The decisive test is to permute the labels: shuffle response across the patients, so that no feature can possibly predict it. Any procedure that still reports an AUC clearly above 0.5 is measuring its own leakage.",
+    "at": "step 4"
+   },
+   {
+    "say": "The figure shows the CV estimate with permuted labels, for leaky versus correct selection. It has three rows: selection before splitting, selection inside the folds, and Centre C for the final model. AUC runs along the horizontal axis. Small dots are single permutations, each with the labels shuffled among the discovery patients. Rings mark the result with the real labels. The Centre C row scores the final model, fitted to all discovery patients, on the real Centre C outcomes. A dashed line at an AUC of 0.5 marks no information. You can change the number of noise features and the number of features selected, m.",
+    "at": "step 4"
+   },
+   {
+    "say": "With 1,000 noise features, m equal to 10, and permuted labels, the leaky pipeline reports a mean CV AUC of 0.818 over 20 permutations, although nothing can be predicted. The correct pipeline reports 0.517, and the Centre C AUC of the final model averages 0.492, both at chance. The leaky selection used the test folds' labels, so those folds were no longer unseen. More candidate features make the effect stronger: with 5,000 noise features, the leaky mean is 0.869, over 6 permutations.",
+    "at": "step 4"
+   },
+   {
+    "say": "With the real labels, the leaky estimate, 0.866, is above the correct one, 0.811. But both pipelines produce the same final model, so the leak changes only the estimate, not the model itself. The leaky estimate happens to lie closer to Centre C, which is 0.859 with a standard error of about 0.039. That is only coincidence: the permutation runs show the leaky estimate is high whether or not there is any signal.",
+    "at": "step 4"
+   },
+   {
+    "say": "Finally, scaling on all data. Standardising on all patients is also leakage in principle, but here it is small: with permuted labels and m equal to 10, the estimate is 0.544 when scaling is done fold by fold, against 0.541 when done on all patients. Other steps can leak much more: imputation, batch correction, PCA, oversampling, and any step that looks at the labels. All of them belong inside the folds.",
+    "at": "step 4"
+   },
+   {
+    "say": "Step 5: nested CV, which means tuning without scoring on the same folds. The number of features, m, is a hyperparameter. Suppose you run CV for each candidate value of m, here 1, 2, 3, 5, 10, 20, 50 and 100, and report the best score. You are then reporting the maximum of 8 noisy estimates, and a maximum is biased upwards. Nested CV moves the choice inside the loop. Within each outer training set, an inner 4-fold CV picks m, and the outer test fold then scores that choice once. This approach was set out by Varma and Simon in 2006.",
+    "at": "step 5"
+   },
+   {
+    "say": "The figure shows nested CV computed on the study with 1,000 noise features. At the top is the outer loop: five rows of five blocks, with one orange outer test fold per row, and beside each row the m it chose and the AUC it scored. Clicking a round shows its inner loop underneath: four rows that use only that round's outer training patients, each training on blue blocks and scoring the candidate settings on a green validation block, while the outer test fold sits to the side, marked not used. Text under the diagram reports what that outer round chose and how it scored, and that the nested estimate is the mean of the five outer AUCs. You can switch between real and permuted labels.",
+    "at": "step 5"
+   },
+   {
+    "say": "A table summarises the results, by best CV score over m, nested CV estimate, Centre C for the final model, and the m chosen in the 5 outer rounds. With the real labels: the best CV score is 0.842, at m equal to 1; the nested CV estimate is 0.798; Centre C is 0.852; and the outer rounds chose m of 5, 5, 1, 5 and 100. With permuted labels, permutation 1: the best CV score is 0.558, at m equal to 2; the nested estimate is 0.464; Centre C is 0.415; and the chosen m were 10, 1, 100, 50 and 1. And the mean of 10 permutations: a best CV score of 0.544, and a nested estimate of 0.493.",
+    "at": "step 5"
+   },
+   {
+    "say": "How to read this. Averaged over 10 permutations, the best single CV score is 0.544 and the nested estimate 0.493. With no signal, the correct answer is 0.5, so the difference of 0.052 is the optimism created by picking the best of 8 candidates. With the real labels, the two estimates are 0.842 and 0.798. Notice that the outer rounds choose different values of m. That is expected: nested CV evaluates the tuning procedure, which is then run once on all discovery patients to give the final model. Centre C, at 0.852 with an approximate standard error of 0.039, is higher than the nested estimate. That is because each outer model is fitted on only 144 patients, and the external cohort has its own sampling error.",
+    "at": "step 5"
+   },
+   {
+    "say": "Step 6 is a lab: build a pipeline and check it on Centre C. You assemble a pipeline from the choices covered above: the number of noise features, where feature selection happens, the number of features m, either fixed or tuned by best CV score or by nested CV, the fold scheme, real or permuted labels, and whether to standardise on all patients. The CV estimate is computed on the 180 discovery patients. The final model is then fitted to all of them, and scored on the 120 Centre C patients, which play no part in any choice.",
+    "at": "step 6"
+   },
+   {
+    "say": "The figure has three rows along an AUC axis, with a dashed line at 0.5. The top row shows the AUC of each CV test fold. The middle row shows the CV estimate as a diamond, with a line spanning plus or minus one standard deviation of the folds. The bottom row shows the AUC of the final model on Centre C as a square. Hovering a marker gives its value. A table then suggests things to try, what you will see, and what it means.",
+    "at": "step 6"
+   },
+   {
+    "say": "First: start from the default, then switch to selection on all patients. The CV estimate goes from 0.811 to 0.866, while Centre C stays at 0.859 in both. Leaky selection raises the estimate, not the performance, because the final model is identical. Second: permuted labels with 5,000 noise features, leaky selection against selection inside the folds. The CV estimate is 0.876 against 0.545, and Centre C is 0.478. A permutation check exposes leakage directly: the correct pipeline stays near 0.5.",
+    "at": "step 6"
+   },
+   {
+    "say": "Third: permuted labels with m tuned, first by best CV score, then by nested CV. The CV estimate goes from 0.558 to 0.464. Reporting the best of several CV scores is optimistic; nested CV scores the tuning procedure itself, and stays near 0.5 on average, as in step 5. Fourth: change the noise features from none to 5,000. The CV estimate goes from 0.837 to 0.833, Centre C from 0.868 to 0.849, and 4 of the 10 selected features are cohort measurements. Noise features compete with real ones for the m places. Here the strong cohort measurements still rank near the top, so the loss is small. With weaker signals or smaller cohorts, noise features displace real ones.",
+    "at": "step 6"
+   },
+   {
+    "say": "Fifth: set the folds to leave-one-centre-out. The CV estimate is 0.825, from two folds scoring 0.78 and 0.87. Each fold is a centre, so the estimate refers to an unseen centre, at the cost of fewer and larger folds. And sixth: with permuted labels, switch on standardising on all patients. The CV estimate goes from 0.544 to 0.541. Scaling leakage is minor for this pipeline, but it is still avoided by fitting the scaler inside the folds.",
+    "at": "step 6"
+   }
+  ],
+  "pitfalls": [
+   "Chapter five: pitfalls. For each common problem, the page gives the symptom that gives it away, what is going on, and how to fix it. There are eight.",
+   "One: feature selection outside the folds. The symptom is an excellent CV result followed by a poor external result. The cause is differential-expression filtering, univariate screening, or picking the top variable genes on all samples before CV. With permuted labels and 1,000 noise features, this gave a mean CV AUC of 0.818 here. The problem was described for microarrays by Ambroise and McLachlan in 2002, and by Simon and colleagues in 2003. The fix: put selection in the pipeline, so that it is refitted in each training fold.",
+   "Two: tuning and scoring on the same folds. The symptom is that the reported score is the best of a grid. That means choosing lambda, m, k, or a model family by its CV score, and then reporting that same score. With permuted labels, over the mean of 10 permutations, the best single score was 0.544 against 0.493 for nested CV. The fix: nested CV, or a separate test set that the search never sees.",
+   "Three: related samples split across folds. The symptom is a near-perfect CV score with a flexible model. Typical cases are replicates, multiple biopsies, cells from one donor, tiles from one slide, and repeated visits. The fix: grouped CV, using tools such as GroupKFold, StratifiedGroupKFold or LeaveOneGroupOut, on the patient, donor or slide identifier.",
+   "Four: normalisation, batch correction, imputation or PCA fitted once. The symptom is preprocessing that was fitted a single time on all the data. Any step that estimates parameters from the data, such as scaling factors, ComBat batch means, imputation models, principal components, or SMOTE oversampling, is part of the model. The fix: fit these steps on the training fold, and apply them to the test fold. Sample-wise steps that use only one sample, for example log-transforming that sample's counts, are safe.",
+   "Five: rare classes without stratification. The symptom is undefined or erratic fold AUCs. At 10 folds without stratification, test folds held as few as 1 responder, and an AUC cannot even be computed for a fold with no responders. The fix: stratify, use fewer folds, or pool the out-of-fold predictions before computing the AUC.",
+   "Six: treating fold scores as independent. The symptom is plus-or-minus values that seem too precise. Training sets overlap, so the fold standard deviation divided by the square root of k is not a standard error. The fix: report the range across folds and repeats, use a bootstrap of the out-of-fold predictions, and keep an external cohort for the final estimate.",
+   "Seven: repeatedly checking the external set. The symptom is a test set that has been used up. Adjusting the model after each look at Centre C turns Centre C into a tuning set, and its estimate becomes optimistic too. The fix: lock the complete pipeline, meaning the features, preprocessing, model and threshold, before the external evaluation, and run it once.",
+   "And eight: label leakage through the features. The symptom is a feature that predicts too well. The cause is a variable recorded after, or because of, the outcome: for example, a post-treatment scan, the treatment arm, or a sample identifier that encodes the batch of responders. No splitting scheme removes this kind of leakage. The fix: check when and how every feature was measured relative to the outcome."
+  ],
+  "recap": [
+   "Chapter six: the recap. Here are the key points of this lesson.",
+   "k-fold CV holds out each of k folds once, fits on the rest, and averages the k test scores, so every sample is predicted once by a model that did not see it. It estimates the performance of a procedure trained on k minus 1 over k of the data; the final model is then refitted on all the data.",
+   "Use stratified folds for classification, especially with a rare class; k of 5 or 10 is the usual choice. CV estimates vary with the shuffle, and fold scores are correlated, so report their spread, and do not treat the fold standard deviation as a standard error.",
+   "Use grouped folds whenever samples are related: patients, donors, slides or centres. Leave-one-centre-out estimates how a model transfers to a new site. Every data-driven step, including feature selection, scaling, imputation, batch correction, oversampling and tuning, belongs inside the training folds.",
+   "If CV also chooses hyperparameters, use nested CV to estimate performance, and remember that permuting the labels is a direct check for leakage. Finally, CV complements, and does not replace, a locked model evaluated once on an independent cohort.",
+   "The page ends with code, in Python and in R. The key idea is that wrapping every step in a pipeline object ensures it is refitted inside each training fold. In Python, a scikit-learn pipeline chains a standard scaler, selection of the 20 best features by an F-test, and a logistic regression, and cross val score scores it with stratified 5-fold CV by AUC. For nested CV, GridSearchCV over the number of selected features, with an inner stratified 4-fold CV, becomes the inner loop, and cross val score the outer loop; it prints the mean, minimum and maximum. GroupKFold with patient identifiers handles several samples per patient. The final model runs the whole search on all discovery data and is evaluated once on the external cohort.",
+   "The R version makes stratified outer folds with caret, then, inside each outer training set, ranks genes by t-statistic on the training patients only, keeps the top 20, and uses cv dot glmnet with an inner 4-fold CV to choose lambda, before computing the AUC on the outer test fold with pROC. A commented section shows how to build one fold identifier per patient for grouped folds.",
+   "That is the end of this lesson. Related pages cover train and test splits and overfitting, logistic regression, regularisation, evaluating a classifier, and a biomarker classifier with nested CV."
+  ]
+ },
+ "revision": {
+  "what": [
+   "Quick revision: cross-validation and data leakage. Split the data into k folds, hold out each fold once while fitting on the rest, and average the k scores. Every patient is predicted once by a model that never saw it. Here, stratified 5-fold CV gives an AUC of 0.86, against 0.89 on Centre C.",
+   "Leakage means information from test samples reaches the model or its settings. Every data-driven step must be repeated inside each training fold.",
+   "Stratified CV keeps the class balance in every fold; grouped CV keeps related samples, such as one patient's biopsies or one centre's patients, in the same fold; nested CV chooses hyperparameters in an inner loop and scores the whole procedure in the outer loop."
+  ],
+  "why": [
+   "Training-set scores are optimistic, and a single hold-out split is noisy: at 30 percent held out, the AUC ranged from 0.75 to 0.98 across reshuffles, while repeated 5-fold CV stayed at 0.86 to 0.87. External validation remains the strongest evidence.",
+   "k-fold CV scores on all the data at the cost of k fits, and is slightly pessimistic, because each model is trained on k minus 1 over k of the data. Nested CV is fair even after tuning. With only three features, the training-set AUC of 0.87 is barely optimistic; with hundreds of candidate features and a selection step, the optimism becomes large."
+  ],
+  "where": [
+   "Small biomarker cohorts, leave-one-centre-out and leave-one-study-out designs, donor-grouped single-cell folds, slide-grouped pathology tiles, similarity-grouped sequence folds, and hyperparameter tuning. Do not let it replace external validation, and split by time for prospective use."
+  ],
+  "how": [
+   {
+    "say": "The k-fold loop: each patient is tested once; the CV estimate describes the procedure, and the final model is refitted on all 180 patients.",
+    "at": "step 1"
+   },
+   {
+    "say": "Stratify so each fold keeps the class balance. k of 5 or 10 is the usual choice. Fold scores are correlated, so the fold standard deviation divided by the square root of k is not a standard error.",
+    "at": "step 2"
+   },
+   {
+    "say": "Keep related samples in one fold. With three biopsies per patient, random folds gave 0.919, grouped folds 0.826, and Centre C 0.813.",
+    "at": "step 3"
+   },
+   {
+    "say": "Selecting features on all patients leaks: with permuted labels, the leaky pipeline reported 0.818, the correct one 0.517. Permuting the labels is the direct check. Scaling on all patients leaks only slightly here, but imputation, batch correction, PCA and oversampling can leak much more.",
+    "at": "step 4"
+   },
+   {
+    "say": "Reporting the best of several CV scores is optimistic; nested CV tunes inside each outer training set and scores the tuning procedure. Averaged over 10 permutations, the best single score was 0.544 against 0.493 nested, where the right answer is 0.5.",
+    "at": "step 5"
+   },
+   {
+    "say": "In the lab, leaky selection raises the CV estimate but not the Centre C result: the final model is the same.",
+    "at": "step 6"
+   }
+  ],
+  "pitfalls": [
+   "The eight pitfalls: feature selection outside the folds; tuning and scoring on the same folds; related samples split across folds; preprocessing fitted once on all data; rare classes without stratification; treating fold scores as independent; repeatedly checking the external set; and label leakage through features. The cure: put every step in a pipeline refitted inside each training fold, and lock the model before one external test."
+  ]
+ }
+}

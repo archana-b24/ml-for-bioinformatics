@@ -1,0 +1,232 @@
+{
+ "explain": {
+  "what": [
+   "Virtual cells and perturbation prediction. A virtual cell is a model that predicts how a cell's gene expression changes after a perturbation, such as a gene knockdown or a drug, without anyone running the experiment. The page makes one point up front that runs through the whole lesson: the evidence so far indicates that whether such a model works depends as much on the baselines and the metrics used to judge it as on the model itself. So this lesson is as much about how predictions are scored as about how they are made.",
+   "The source card at the top says who is behind the work. On the independent side are the benchmarks: Ahlmann-Eltze, Huber and Anders; Systema; PertEval-scFM; PerturBench; and VCBench. On the developer side are the Arc Institute, with its State model and the Virtual Cell Challenge; the Theis lab, with CellFlow; Altos Labs, with PRiMeFlow; and the authors of the Large Perturbation Model, LPM. The period covered is 2025 to 2026. The sources linked are the Ahlmann-Eltze, Huber and Anders paper in Nature Methods 2025, with its code; Systema, from the Brbić lab at EPFL; the wrap-up of the Virtual Cell Challenge 2025; Arc Institute news on State; CellFlow, a bioRxiv preprint from 2025; and the Large Perturbation Model, arXiv preprint 2503.23535.",
+   "The card then states the claim, and it is a split one. Independent benchmarks report that simple baselines, namely the training mean, an additive rule and a linear model, match or beat large models on perturbations they have not seen. Developers report gains for models that predict whole distributions of cells. The card marks the status as mixed: independent and developer claims, each labelled as such in the text. The question for this page is: how are perturbation predictions made and scored, and what does a model have to beat?",
+   "One more note before the chapters begin. Every figure on this page is a teaching toy. The screen is simulated in the browser, with 200 genes, 6 gene programmes named after the study's biology, a shared stress response, and noise. The toys illustrate mechanisms; they do not reproduce the numbers of any paper, and the gene names are placeholders.",
+   "Chapter one: what is it? What is perturbation prediction? In one line: given a perturbation that has never been measured, predict the shift in expression it causes.",
+   "Here is the experimental setting. In a Perturb-seq screen, each cell receives one genetic perturbation, for example a CRISPR knockdown of a single gene, and then its transcriptome is sequenced. Comparing perturbed cells with control cells gives, for each perturbation, a delta: the change in the mean expression of every gene. A perturbation-prediction model is trained on the perturbations that were measured, and then asked to predict the delta of one that was not. Virtual cell is the name used for models intended to do this at scale, and across many cell types.",
+   "A schematic shows this on the simulated screen used throughout the page: 60 single knockdowns, of which 20 are held out. It has three boxes, read from left to right. Box one, measured, for training: 40 knockdowns by 200 genes, each stored as a delta against control, plus an embedding for each perturbation, plus 20 measured double knockdowns, which are used in step 2. An arrow leads to box two, the model: the predicted delta, delta hat, is a function of the perturbation. The candidate models listed are the mean, additive and linear baselines, a small neural network, and distribution-level models. A second arrow leads to box three, the held-out perturbation: 200 predicted deltas are compared with the observed ones. Scored against control, the mean baseline reaches r equals 0.77 and the linear model r equals 0.78, which step 3 returns to.",
+   "A table then defines the terms, each tied to the toy screen. A perturbation is an intervention on the cell: a gene knockdown or knockout, a drug, or a combination. The toy screen has 60 single knockdowns and 40 pairs. The control is the set of cells that received no perturbation, or a non-targeting guide; it is the reference for every delta. In the toy, the delta equals perturbed minus control, gene by gene. The delta itself, written with the Greek capital letter delta, is the shift in mean expression of each gene caused by one perturbation. It is a vector with one value per gene, so in the toy it is 200 numbers per perturbation.",
+   "A perturbation embedding is a vector that describes the perturbation, for example taken from a gene-gene similarity map. It is what lets a model say something about a perturbation it has never seen. In the toy, it is 6 numbers per gene, and deliberately noisy. A held-out perturbation is one excluded from training and used only for scoring. The page stresses that splitting must be by perturbation, not by cell. In the toy, 20 of the 60 singles are held out, and half of the 40 pairs.",
+   "A baseline is a deliberately simple predictor that any proposed model must beat: the training mean, the sum of single deltas, or a linear model. These appear in step 2 and in the lab in step 3. And Pearson-delta is the correlation between predicted and observed deltas across genes, averaged over the held-out perturbations. In the toy, the mean baseline already reaches r equals 0.77, a number explained in step 1. Keep that number in mind: a model that knows nothing about the perturbation scores 0.77."
+  ],
+  "why": [
+   "Chapter two: why do we need it? The short answer on the page: screens cannot cover the space of perturbations, and claims about models need a fair yardstick.",
+   "A model that predicts perturbation effects is useful only if the experiments cannot simply be run instead. The page gives three constraints that make that the case. First, combinatorics. Single-gene screens are feasible; screens of pairs, triples and drug combinations are not. Second, context. An effect measured in one cell line or donor may not transfer to another, and each new context multiplies the number of experiments. Third, evaluation. The target is a high-dimensional vector with a large shared component, so a model can look accurate while learning nothing specific to the perturbation. Steps 1 and 6 show exactly how.",
+   "A figure then counts how many experiments would be needed. It is a horizontal bar chart, with the number of experimental conditions on a log 10 scale running from 1 to 10 to the power 10. The top bar, the Virtual Cell Challenge 2025 screen, is 300 conditions: the 300 CRISPRi perturbations of that challenge, in H1 human embryonic stem cells, as recorded in the research brief. The other bars are simple arithmetic on the chosen number of genes and contexts. At the default of 20,000 genes and 6 contexts: single perturbations in one cell line, 20,000; all gene pairs in one cell line, 2.0 times 10 to the power 8; and all gene pairs across 6 contexts, 1.2 times 10 to the power 9. Two sliders change the number of genes perturbed, from 1,000 to 20,000, and the number of cell lines or contexts, from 1 to 10.",
+   "Readouts under the chart give the number of pairs per context, 199,990,000 at the default, and how many times larger that is than the challenge screen. The text spells out the conclusion. Measuring every pair of 20,000 genes would need 2.0 times 10 to the power 8 conditions, about 666,633 times the size of the 2025 challenge screen. So a predictive model is only useful if it extrapolates from the small measured fraction. That is exactly why it has to be compared with simple extrapolation rules: if a simple rule extrapolates as well, the model adds nothing.",
+   "A table compares four approaches on three questions: does it predict unseen perturbations, does it capture cell-to-cell variation, and what does it cost and what is the evidence? First, running the experiment. Does it give the effect of an unseen perturbation? Yes, but only in the context that was tested. It does capture cell-to-cell variation. Its cost is high per condition, and it does not scale to combinations. Second, the training mean, additive or linear baselines. They do predict unseen perturbations. They do not capture cell-to-cell variation, because they model the mean effect only. Their cost is negligible, and in independent benchmarks they are strong on unseen perturbations.",
+   "Third, deep or foundation models, such as State, scFoundation-style models and CellFlow. Their ability to predict unseen perturbations is claimed. They capture some cell-to-cell variation, specifically State and the flow-matching models. Their cost is high, and their benefit over the baselines is disputed, as steps 3 and 6 show. Fourth, factorised multi-experiment models, such as LPM. Prediction of unseen perturbations is claimed; they do not capture cell-to-cell variation. Their cost is moderate, and their selling point is that they pool heterogeneous screens, which is step 7."
+  ],
+  "where": [
+   "Chapter three: where is it used? In settings where perturbation effects must be estimated for conditions that were not, or could not be, measured. The page gives eight examples, followed by a list of when not to use it.",
+   "Target prioritisation: which knockdowns are worth running? Candidate genes are ranked by their predicted effect on a programme, such as the IFN gamma response, before committing to a focused screen. The predictions are used to choose which experiments to run, not to replace them. Combinations: double knockouts and drug pairs. The additive baseline simply sums two single-perturbation deltas. Independent benchmarking by Ahlmann-Eltze and colleagues in 2025 found that this sum was not beaten by five foundation models on double perturbations.",
+   "New contexts: transfer to unseen cell lines. The Virtual Cell Challenge 2026 is zero-shot on six new cell lines, meaning no measurements from those lines are given for training. Factorised models, such as LPM, and embedding-based models address the same question. Challenges: the Virtual Cell Challenge, run by Arc. The 2025 round used H1 human embryonic stem cells and 300 CRISPRi perturbations, and entries were scored by three metrics, PDS, DES and MAE, which step 6 explains. The winning entries combined statistical and deep-learning components.",
+   "Heterogeneous response: partial penetrance and resistant subclones. When only a fraction of cells respond, what matters is the population, not its mean. State and CellFlow predict a perturbed population from a control population. Data at scale: pretraining on large perturbation atlases. Tahoe-100M, which contains drug perturbations, and Xaira's Perturb-seq dataset of 8 million cells are examples of the data that models in this area are trained on.",
+   "Benchmarking: comparing methods fairly. PertEval-scFM, PerturBench, VCBench and Systema provide data splits, baselines and metrics, and they are the reference when a model is evaluated on new data. And inside everyday bioinformatics workflows: pseudobulk linear models. A ridge regression of perturbation deltas on a perturbation embedding takes a few lines of code, and it is the baseline against which the larger models are tested.",
+   "The chapter closes with when not to use it, in four cases. First, when the readout must be accurate for a specific gene rather than a programme-level trend: a model that predicts the shared response can still be wrong for any single gene. Second, when the target context has no related measurements: a zero-shot prediction in a new cell type is the least validated use. Third, when a causal claim is required: the model reproduces associations learned from screens, not mechanisms. And fourth, when a few hundred perturbations can simply be measured."
+  ],
+  "how": [
+   {
+    "say": "Chapter four: how it works. This chapter has seven short steps. It starts from the delta matrix and its shared component, then moves to the baselines, a lab that pits them against a neural network, two ways of predicting whole distributions of cells, the evaluation metrics, and finally factorisation across experiments.",
+    "at": ".ch-sub"
+   },
+   {
+    "say": "Step 1: the delta matrix has a large shared component. Picture a matrix where each row is one single knockdown and each column is one gene, with the genes grouped by gene programme. Almost every knockdown also triggers a shared response: stress, slower growth, selection. As a result, 41 of the 200 genes move in the same direction in most rows. Those shared genes are listed first.",
+    "at": "step 1"
+   },
+   {
+    "say": "The figure is a heat map of the deltas of 30 knockdowns, shown either relative to control or relative to the perturbed centroid. The 30 knockdowns run down the rows, and the 200 genes run across the columns. Brackets above the columns label the gene groups: first, in bold, the shared stress genes, then the six programmes, which are IFN gamma response, antigen presentation, TGF beta or CAF-like, proliferation, hypoxia and translation. Colour shows the change in expression: red is up, blue is down, white is no change. Hovering over a cell shows the knockdown, the gene, and its delta.",
+    "at": "step 1"
+   },
+   {
+    "say": "Two controls drive it. A slider sets the strength of the shared stress response, from 0 to 3, with 1.5 as the default. A selector switches the reference between delta against control and delta against the perturbed centroid. The perturbed centroid is the mean delta over all 60 knockdowns, so subtracting it removes what every perturbation has in common. Against control, the left-hand block of stress genes shows the same colour in almost every row, a solid band; against the centroid, that band disappears and only the knockdown-specific patches remain. Readouts give the share of variance shared by all knockdowns and the mean correlation between rows under each reference. The figure carries a teaching-toy badge: these are simulated pseudobulk deltas, not the paper's model or numbers.",
+    "at": "step 1"
+   },
+   {
+    "say": "The numbers at the default setting make the point. 67 percent of the squared delta is shared by all knockdowns. The average pair of rows correlates at r equals 0.57 against control, but only 0.00 once the centroid is removed. In other words, two unrelated knockdowns look similar mainly because of the shared response. Because that shared part is easy to predict, any metric computed against control rewards a model that has learned nothing perturbation-specific. The page suggests setting the slider to 0, and then the rows become nearly independent.",
+    "at": "step 1"
+   },
+   {
+    "say": "Step 2: three baselines, mean, additive and linear. Each is a few lines of arithmetic, and together they define the minimum a learned model has to exceed. A table describes each by what it predicts, what it needs, and what it cannot capture.",
+    "at": "step 2"
+   },
+   {
+    "say": "The training mean predicts, for every test perturbation, the average delta of all the training perturbations. It needs nothing about the perturbation, and so it cannot capture anything specific to it. It equals the perturbed centroid, which means its score against the centroid is 0 by construction. The additive baseline is for doubles. It predicts that the delta of A plus B equals the delta of A plus the delta of B, using the two measured single deltas. It needs both single perturbations to have been measured. It cannot capture interactions, nor saturation of the shared response, since it counts that response twice. The linear baseline predicts the delta as a set of low-rank gene axes multiplied by the output of a ridge regression on a perturbation embedding. It needs an embedding of each perturbation. It cannot capture a non-linear dependence on the embedding, or any unseen biology that is absent from the embedding.",
+    "at": "step 2"
+   },
+   {
+    "say": "A worked example applies the additive rule to the double knockdown of G121 plus G128. Take the strongest shared-stress gene, G005. The two single knockdowns changed its expression by 1.56 and 3.07. The additive prediction is their sum, 4.63. But the observed double changed it by only 0.87, because the stress response saturates in the simulation: a cell can only be so stressed. Even so, over all 200 genes the additive prediction correlates with the observed double at r equals 0.74, while the mean baseline reaches r equals 0.39 for the first held-out double. So the additive rule is wrong on the saturating genes but still captures most of the pattern.",
+    "at": "step 2"
+   },
+   {
+    "say": "The linear baseline follows Ahlmann-Eltze, Huber and Anders, 2025. The top 8 principal axes of the training deltas form a gene embedding. A ridge regression then maps each perturbation's embedding onto the coordinates along those 8 axes, and the predicted coordinates are turned back into a delta over all genes. The next step runs all three baselines against a small neural network.",
+    "at": "step 2"
+   },
+   {
+    "say": "Step 3 is a lab: baselines against a small neural network. Models are fitted on the training perturbations and scored on held-out ones, either 20 singles or 20 doubles. Each model gets two scores: Pearson-delta against control, and Pearson-delta against the perturbed centroid. The second is the Systema-style check, from the Brbić lab. An extra entry, the true delta, predicts the noise-free simulated delta. It marks the best score possible when the observations themselves are noisy.",
+    "at": "step 3"
+   },
+   {
+    "say": "The figure, called the baselines arena, has two panels. On the left is a bar chart of the mean Pearson r over the held-out perturbations, with a pair of bars for each model: one for the score against control and one for the score against the centroid. A note above it reminds you that the training mean scores 0 against the centroid by construction. At the default setting, the training mean scores 0.77 against control and 0.00 against the centroid; the linear model 0.78 and 0.33; the small MLP, the neural network, 0.63 and 0.19; and the true delta 0.94 and 0.78.",
+    "at": "step 3"
+   },
+   {
+    "say": "On the right is a scatter plot for one held-out perturbation. Each dot is a gene, with the observed delta on the horizontal axis and the predicted delta on the vertical axis, and a dashed diagonal where prediction equals observation. The strong shared-stress genes are highlighted in a different colour, and the Pearson r for that perturbation is printed in the corner. You choose the model and the reference, and a button steps to the next perturbation. The controls for the whole lab are a task selector, unseen singles or unseen doubles with the singles seen, and sliders for shared stress, for the interaction strength in doubles, and for embedding noise, plus a button for a new random screen. A badge notes that the simulation is designed to show the mechanism: change the sliders and the ranking changes. These are mock deltas for 200 genes.",
+    "at": "step 3"
+   },
+   {
+    "say": "A table of suggested comparisons follows, with numbers computed from the same simulation. First: the training mean, scored against control and then against the centroid. Its r goes from 0.77 to 0.00. The shared response alone earns a high score against control, and that score disappears once the centroid is removed. Second: raise the shared stress from 0 to 3, with the training mean scored against control. The score goes from 0.05 to 0.92. The stronger the shared component, the better the uninformed baseline looks. This is the effect Systema describes in real data.",
+    "at": "step 3"
+   },
+   {
+    "say": "Third: raise the embedding noise from 0.05 to 1.5, for the linear model against the centroid. The score falls from 0.55 to 0.09. A linear model knows an unseen perturbation only through its embedding, so with a poor embedding it falls back towards the mean. Embedding quality matters more than the architecture. Fourth: switch to doubles and raise the interaction from 0 to 2, scored against the centroid. The additive baseline goes from 0.67 to 0.36, and the linear one from 0.59 to 0.24. Additive predictions use the measured single effects, so they degrade as true interactions grow; and the toy contains saturation of the shared response regardless of the interaction setting.",
+    "at": "step 3"
+   },
+   {
+    "say": "Fifth: the small MLP against the linear model, on the default screen, against the centroid. The MLP scores 0.19 against 0.33 for the linear model, and the MLP is ahead in 0 of 5 random screens. The extra flexibility does not pay off with only 40 training perturbations, which is the pattern reported by independent benchmarks. Neither model reaches the true-delta ceiling of 0.78. Sixth: press new random screen across 5 seeds. The linear model exceeds 0.02 against the centroid in 5 of 5 screens. A single screen is one draw, and differences of a few hundredths between models are within what a new random screen changes.",
+    "at": "step 3"
+   },
+   {
+    "say": "Step 4: predicting a distribution of cells, the idea behind State. Sequencing destroys the cell, so no cell is ever observed both before and after a perturbation. Control cells and perturbed cells are two unpaired populations. Suppose a regressor is trained with squared error on randomly paired cells, one control and one perturbed. It can only learn the average perturbed cell, because a random partner carries no information about which way an individual cell will go. State, from the Arc Institute, instead maps a set of control cells to a set of perturbed cells, and is trained with a set-level loss. Secondary sources describe that loss as MMD, maximum mean discrepancy, which measures how different two clouds of points are. The page flags this as unverified in the research brief; the toy uses MMD only to show the principle.",
+    "at": "step 4"
+   },
+   {
+    "say": "The figure is titled same network, two losses. It has two side-by-side panels, each plotting cells on two expression axes. The left panel is trained with squared error on random pairs, and the right with the set-level MMD loss. Blue dots are the control cells, the input. Open orange rings are the observed perturbed cells, the target. Green dots are the predicted perturbed cells, one per control cell. Both models are the same small network, with 3 inputs, two hidden layers of 20 tanh units and 2 outputs. It receives the control cell's x and y position plus a random number per cell; only the loss differs. A badge notes the toy uses two two-dimensional populations of 80 cells, while State itself uses a set transformer.",
+    "at": "step 4"
+   },
+   {
+    "say": "A selector picks the perturbed population: two responder states, or partial response, where 40 percent of cells are unaffected. Training runs for 1,000 steps and can be paused or reset, and readouts give each model's MMD squared to the observed cells and the spread of each cloud. In the two-state case, by the end, the squared-error model's green dots collapse into a tight clump between the two orange groups, while the MMD model's dots split into both groups, with a spread close to that of the observed cells.",
+    "at": "step 4"
+   },
+   {
+    "say": "The text explains why. In the two responder states population, the mean perturbed cell lies at 1.34, 0.00, and the closest observed cell is 0.55 units from it. No real cell has the average phenotype, yet that is where the squared-error model converges. The MMD loss compares whole sets: each predicted cell is pulled towards nearby observed cells and pushed away from the other predicted cells, which prevents collapse. The page adds a caution: distribution losses address collapse, but they do not by themselves ensure that the predicted cloud shifts the right genes, or that an unseen perturbation is predicted well.",
+    "at": "step 4"
+   },
+   {
+    "say": "Step 5: flow matching, carrying control cells to perturbed cells. CellFlow, from the Theis lab, and PRiMeFlow, from Altos Labs, which won the generalist prize in the 2025 challenge, use conditional flow matching. Here is how it works. A control cell, x zero, and a perturbed cell, x one, are drawn independently. Walk along the straight line between them: the point at time t, called x t, equals 1 minus t times x zero, plus t times x one. So at t equals 0 you are at the control cell, and at t equals 1 at the perturbed cell. A network is trained by plain regression to output the velocity, x one minus x zero, given the point x t, the time t, and the perturbation. At prediction time, control cells are moved along the learned velocity field by a numerical ODE solver, that is, by solving an ordinary differential equation step by step.",
+    "at": "step 5"
+   },
+   {
+    "say": "The figure shows the flow-matching regression target, solved without a network. Faint grey lines are the straight paths between randomly paired control and perturbed cells. Arrows show the optimal velocity field at time t, estimated by kernel-weighted averaging of the paths that pass nearby, which stands in for the trained network. Blue dots are the control cells, orange rings the observed perturbed cells, and green dots the control cells moved along the field up to time t. One slider sets the time t, from 0 to 1, starting at 0.6. Another sets the kernel width, which controls the field's smoothness, from 0.08 to 1.2. Readouts give the MMD squared of the final cells to the observed cells, the spread of each cloud, and how many final cells land in the upper and lower state, 40 and 40 at the default. A badge notes that kernel regression in two dimensions replaces the neural network.",
+    "at": "step 5"
+   },
+   {
+    "say": "What does it show? At time 0.5 the straight paths cross in the middle of the plot, so the velocity at any given point is an average over several incompatible targets. Still, the learned field is the regression solution, and integrating it separates the cells into the two observed states. The kernel width matters. At the widest kernel, 1.2, the final MMD squared to the observed cells is 0.233; at the narrowest, 0.08, it is 0.002. The width plays the role of network smoothness: a very smooth field averages the branches together, while a very narrow one reproduces the training pairs almost exactly. The narrow value gives the lowest MMD squared here only because it is measured on the same training cells, so it says nothing about unseen perturbations. Compared with the squared-error regressor of step 4, flow matching needs no adversary and no simulation during training, only regression; sampling does need an ODE solve.",
+    "at": "step 5"
+   },
+   {
+    "say": "Step 6: metrics can be gamed, the lesson of the Virtual Cell Challenge. The 2025 challenge scored entries with three metrics. PDS, perturbation discrimination, asks whether a prediction can be matched to its own perturbation, using L1 distance, that is, the sum of absolute differences. DES asks whether the differentially expressed genes are recovered. And MAE is the mean absolute error. Arc's wrap-up reports that almost nobody beat the mean baseline on MAE, and that L1-based PDS rewards inflating the magnitude of predictions. To show this, the figure multiplies one fixed set of predictions by a constant, alpha. The biology of each prediction does not change; only its size does.",
+    "at": "step 6"
+   },
+   {
+    "say": "The figure uses 40 test perturbations by 150 genes. The model predicts 0.4 times the true delta plus noise: a shrunk but informative stand-in. The left panel plots PDS and Pearson-delta against the scale factor alpha, from 0 to 5, where higher is better. The right panel plots MAE against alpha, where lower is better. Dashed lines show the mean baseline, which predicts the average of 40 other perturbations for every test perturbation. A vertical marker shows the current alpha. Sliders set alpha, the shared stress, and the prediction noise. A badge notes that this is a simplified PDS, not the official scoring code.",
+    "at": "step 6"
+   },
+   {
+    "say": "The page reads four results off the figure. First, Pearson-delta ignores scale: it is 0.443 at alpha equals 0.5 and 0.443 at alpha equals 3, a flat line. Second, MAE penalises inflation: it is lowest at alpha equals 0.3, at 0.305, and rises to 0.974 at alpha equals 3. The mean baseline's MAE is 0.170, which this model does not beat at any alpha. That is the pattern reported for the real challenge.",
+    "at": "step 6"
+   },
+   {
+    "say": "Third, PDS depends on alpha: 0.651 at alpha equals 0.5 and 0.994 at alpha equals 3, even though the information in the predictions is identical. Why? With L1 distance, a large prediction is far from every true profile, so the ranking is decided by whether the signs agree with the right perturbation, and inflating costs little. Fourth, the mean baseline has a PDS of 0.5, which is chance, since it predicts the same profile for every perturbation. Yet its Pearson-delta is 0.62, against 0.44 for the model. With a shared stress response, correlation alone ranks the uninformed baseline above the informative model.",
+    "at": "step 6"
+   },
+   {
+    "say": "The 2026 round is zero-shot on six new cell lines. Its winners had not been announced when the research brief was compiled, on 12 November 2026, a date the page writes as 2026 dash 11 dash 12, so how its metrics behaved is unknown.",
+    "at": "step 6"
+   },
+   {
+    "say": "Check yourself. A leaderboard metric improves when every prediction is multiplied by 2. What does that indicate? The answer: the metric rewards magnitude rather than biological content. Before trusting a headline score, rescale the predictions by 0.5 and by 2 and recompute. A trustworthy metric should not move in the direction of inflation.",
+    "at": "step 6"
+   },
+   {
+    "say": "Step 7: pooling experiments across perturbation, gene and context. A Large Perturbation Model, LPM, treats every experiment as a point in a three-way array. The three axes are what was done, the perturbation; what was measured, the readout; and where, the context, for example the cell line. Each axis gets its own learned vector, and a value is predicted from the three vectors together. That lets experiments from different screens be pooled, and unmeasured combinations be filled in.",
+    "at": "step 7"
+   },
+   {
+    "say": "The simplest version of this idea is a tensor factorisation. In words: the value for perturbation p, gene g and context c is approximately a sum over k hidden components, where each term multiplies three numbers: A for perturbation p on component k, B for gene g on component k, and D for context c on component k. So each perturbation, gene and context is described by a short list of loadings, one per component. LPM itself is a neural network, not this formula. Its results are the authors' own, and the research brief found no independent head-to-head comparison against the baselines of step 2.",
+    "at": "step 7"
+   },
+   {
+    "say": "The figure shows how unmeasured perturbation and context combinations are filled in. The toy has 30 perturbations by 50 genes by 6 contexts, generated from 3 hidden programmes whose strength differs by context. The left panel is a grid: 30 perturbations across, and 6 contexts, labelled A to F, down. Cells with dashed outlines were measured and used for training. Filled cells are held-out perturbation and context pairs, coloured by the Pearson r of the prediction, on a scale from 0 to 1. The right panel plots the mean held-out r against the number of alternating-least-squares sweeps, from 0 to 30, with two dashed baseline lines: the same perturbation averaged over its measured contexts, and the same context averaged over its measured perturbations. Sliders set the model rank, from 1 to 6, the fraction measured, from 20 to 80 percent, and the noise. A badge notes this is a CP factorisation fitted by masked ALS, not LPM's network.",
+    "at": "step 7"
+   },
+   {
+    "say": "At the default setting the factorised model reaches a held-out r of 0.90. The mean of the same perturbation in other contexts reaches 0.83, and the mean of other perturbations in the same context only 0.05. The factorised model beats the perturbation-mean baseline here because it also learns how strongly each context expresses each programme. Rank matters. Rank 1 gives 0.58, and rank 6 gives 0.88. The training RMSE, the root mean squared error, is 0.504 at rank 3 and 0.451 at rank 6. So extra rank fits the training entries more closely, but on held-out pairs it is a loss. With only 20 percent of pairs measured, the factorised model reaches 0.86 and the perturbation-mean baseline 0.81. One limit: the model can only fill in a context whose factors it has estimated. A context with no measurements at all needs another source of information.",
+    "at": "step 7"
+   }
+  ],
+  "pitfalls": [
+   "Chapter five: pitfalls. These are common problems when building or judging perturbation-prediction models. For each, the page gives the symptom, why it happens, and the fix. There are seven.",
+   "One: the shared response inflates metrics. The symptom is a high correlation from a trivial model. In the toy screen, 69 percent of the squared delta is common to all perturbations, and the training mean reaches r equals 0.77 against control, but 0.00 against the centroid. The fix: report a metric centred on the perturbed centroid, as Systema does, or one restricted to the top differentially expressed genes, and always list the mean baseline.",
+   "Two: metric gaming. The symptom is a metric that moves when predictions are rescaled. Multiplying the same predictions by 3 changes PDS from 0.65, at a scale of 0.5, to 0.99, while Pearson-delta stays at 0.44. The fix: report several metrics together, one scale-sensitive, one rank-based and one correlation, and rescale the predictions as a sanity check.",
+   "Three: splitting by cell instead of by perturbation. The symptom is strong results on seen perturbations only. Cells from one perturbation are near-replicates of each other. A random split across cells puts them in both the training and the test set, and the model is rewarded for memorisation. The fix: split by perturbation, and also by context for claims about transfer. For doubles, state whether the single perturbations were seen in training.",
+   "Four: averages hide heterogeneity. The symptom is a realistic pseudobulk but unrealistic cells. In the toy, the mean perturbed cell has no neighbour closer than 0.55 units, and in the partial-response population, 0.65. A model scored only on pseudobulk can look correct while predicting a phenotype that no cell has. The fix: compare distributions, with MMD or energy distance, and check the predicted variance.",
+   "Five: the noise ceiling. The symptom is that no model reaches r equals 1. Observed deltas contain noise. In the toy, even the true, noise-free delta correlates at only 0.94 against control and 0.78 against the centroid. The fix: estimate the replicate ceiling, from technical replicates or from split-half deltas, and report scores relative to that ceiling.",
+   "Six: capacity beyond the data. The symptom is that the training fit improves but the held-out fit does not. Rank 6 reaches a training RMSE of 0.451, against 0.504 at rank 3, yet its held-out r is 0.88, against 0.90. With a few dozen perturbations, flexible models fit noise. The fix: regularise, choose capacity using held-out perturbations, and compare with the linear baseline.",
+   "Seven: developer-reported benchmarks. The symptom is a headline gain from a single source. Claims such as State being the first to consistently beat linear baselines are self-reported. Independent benchmarks, by Ahlmann-Eltze and colleagues, PertEval-scFM, PerturBench and VCBench, found simple baselines matching or beating foundation models on most axes. The fix: read results from independent benchmarks, and re-run the baselines on the data of interest."
+  ],
+  "recap": [
+   "Chapter six: the recap. Here are the key points of this lesson.",
+   "A perturbation model predicts the delta, perturbed minus control, for a perturbation that was not measured. Scoring must use perturbations held out of training.",
+   "Most of the delta is a shared response. A model that predicts only the training mean reaches a high correlation against control, so metrics must be centred on the perturbed centroid, or otherwise remove that shared part.",
+   "The training mean, additive and linear baselines are the minimum comparison. Independent benchmarks report that they match or beat large models on unseen perturbations, and the quality of the perturbation embedding matters more than the architecture.",
+   "When cells respond differently, a loss on single cells learns the mean cell. Distribution-level losses, such as MMD in State, and flow matching, as in CellFlow and PRiMeFlow, predict a population instead.",
+   "Leaderboard metrics can be gamed: PDS changes with the scale of the predictions, and MAE favours small predictions. Rescale predictions as a check, and report several metrics.",
+   "Large perturbation models pool experiments along perturbation, readout and context axes, and a tensor factorisation is the simplest version of that idea. Their gains over baselines are mostly developer-reported.",
+   "Estimate the noise ceiling, split by perturbation, and judge differences between models against the spread across random screens. And treat self-reported claims as hypotheses until an independent benchmark reproduces them.",
+   "Finally, the page shows the ideas in code, in Python and in R. The point is that the baselines and the centroid-centred metric take only a few lines on a pseudobulk matrix of deltas, with perturbations as rows and genes as columns. In Python, the training mean is the column mean of the training deltas. The additive baseline for a double is the sum of the two measured single deltas. The linear baseline fits a PCA with 8 components to the training deltas, fits a ridge regression from the perturbation embeddings to those PCA scores, and maps the predicted scores back to genes. A small function computes Pearson-delta, either against control or against the centroid, and the script prints it for the mean and linear baselines together with the mean absolute error. The R version does the same with colMeans, prcomp, and glmnet with a ridge penalty.",
+   "Both versions end with the scale check: they multiply the linear predictions by 0.5, 1 and 2 and recompute the mean absolute error. That is a practical test for any metric: a trustworthy metric should not improve when predictions are inflated.",
+   "That is the end of this lesson. Related lessons on the site cover single-cell foundation models, the 2024 to 2026 landscape, regularisation, PCA, neural networks, evaluating a classifier, and pseudobulk differential expression."
+  ]
+ },
+ "revision": {
+  "what": [
+   "Quick revision: virtual cells and perturbation prediction. A perturbation model predicts the delta, the change in mean expression of every gene, perturbed minus control, for a perturbation that was never measured. It is trained on measured perturbations and scored only on held-out ones, split by perturbation, not by cell. Independent benchmarks report that simple baselines match or beat large models; developers report gains for distribution-level models."
+  ],
+  "why": [
+   "Screens cannot cover the space: every pair of 20,000 genes is 2.0 times 10 to the power 8 conditions, about 666,633 times the 300-perturbation 2025 challenge screen. Models must extrapolate, so they must beat simple extrapolation rules. And because the delta has a large shared component, a model can look accurate while learning nothing perturbation-specific."
+  ],
+  "where": [
+   "Uses: target prioritisation, combinations, transfer to new cell lines, heterogeneous responses, and benchmarking. Do not use it for single-gene accuracy, zero-shot contexts without related data, causal claims, or when a few hundred perturbations can simply be measured."
+  ],
+  "how": [
+   {
+    "say": "Most of the delta is a shared stress response: in the toy, 67 percent of the squared delta. Against control, the training mean scores r equals 0.77; against the perturbed centroid, 0.00. Always centre on the centroid.",
+    "at": "step 1"
+   },
+   {
+    "say": "The three baselines: the training mean; additive, which sums two single deltas for a double, but counts the shared response twice and misses interactions; and linear, a ridge regression from a perturbation embedding onto the top 8 principal axes of the training deltas.",
+    "at": "step 2"
+   },
+   {
+    "say": "In the lab, against the centroid, the linear model scores 0.33 and the small MLP 0.19, ahead in 0 of 5 screens. Embedding quality matters more than architecture, and differences of a few hundredths are within screen-to-screen noise.",
+    "at": "step 3"
+   },
+   {
+    "say": "A squared-error loss on randomly paired cells learns the average cell, which no real cell resembles. A set-level loss such as MMD, used to explain State, predicts a population. In the toy, the mean perturbed cell lies 0.55 units from the nearest real cell.",
+    "at": "step 4"
+   },
+   {
+    "say": "Flow matching, in CellFlow and PRiMeFlow, regresses the velocity x one minus x zero along straight paths, then moves control cells with an ODE solver.",
+    "at": "step 5"
+   },
+   {
+    "say": "Metrics can be gamed. Scaling predictions up raises PDS from 0.651 to 0.994 while Pearson-delta stays at 0.443; MAE favours small predictions, and the mean baseline's MAE of 0.170 is not beaten. Rescale predictions as a check.",
+    "at": "step 6"
+   },
+   {
+    "say": "Large perturbation models pool experiments across perturbation, readout and context; a tensor factorisation reaches held-out r of 0.90 against 0.83 for the perturbation-mean baseline. Gains for LPM are developer-reported. Extra rank fits the training data better but not held-out pairs.",
+    "at": "step 7"
+   }
+  ],
+  "pitfalls": [
+   "The seven pitfalls: the shared response inflating metrics; metric gaming by rescaling; splitting by cell instead of by perturbation; averages hiding heterogeneity; ignoring the noise ceiling, 0.78 against the centroid even for the true delta; capacity beyond the data; and trusting developer-reported benchmarks. Read independent benchmarks and re-run the baselines on the data of interest."
+  ],
+  "recap": [
+   "Key messages: compare every model with the training mean, additive and linear baselines; score against the perturbed centroid; estimate the noise ceiling; split by perturbation; judge differences against the spread across random screens; and treat self-reported claims as hypotheses until an independent benchmark reproduces them."
+  ]
+ }
+}

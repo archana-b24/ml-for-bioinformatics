@@ -1,0 +1,222 @@
+{
+ "explain": {
+  "what": [
+   "Linear regression. In one sentence: linear regression is a model that predicts a number, such as the percentage of CD8 T cells in a tumour, from one or more measurements. It draws the straight line, or with several measurements the flat plane, that leaves the smallest total squared error. And the slope of that line is the estimated change in the outcome for each unit of the measurement. So the model gives two things at once: a prediction, and an effect size in real units.",
+   "As on every page, the running example is the simulated study of 180 lung cancer patients treated with an anti PD-1 immunotherapy. Only 63 of the 180, about 35 percent, responded. Each patient has a tumour biopsy, with gene expression, mutations and PD-L1 staining, plus basic clinical data, and a further 120 patients from a third hospital are kept aside for validation. Because the data are simulated, the true rule behind the data is known, and every model can be checked against it. A panel under the study card lets you peek at the first 10 patients and the meaning of each column.",
+   "The question for this page is threefold. How does the CD8 T cell fraction of a tumour change with its IFN gamma score? How well can it be predicted? And which other measurements carry additional information? Notice that the outcome here is not response, yes or no, but a continuous number: the share of cells in the biopsy that are CD8 T cells.",
+   "Now, chapter one: what is it. The one-line summary on the page is: the outcome is approximately the intercept plus the slope times the measurement, with the line chosen to minimise the squared errors.",
+   "Linear regression describes how the average of a continuous outcome changes with one or more predictors, which are also called features or covariates. For one predictor the model is a straight line: y hat equals a plus b times x. Here y hat is the predicted outcome, x is the predictor, b is the slope and a is the intercept. In the study, the outcome is the percentage of cells in the biopsy that are CD8 T cells, and the predictor is the IFN gamma score. The fitted line for the 180 discovery patients is: CD8 is approximately minus 12.2 plus 3.63 times IFN gamma.",
+   "The first figure, the anatomy of a regression line, labels each part of that line. The horizontal axis is the IFN gamma score, in log 2 expression, and the vertical axis is CD8 T cells as a percentage of cells. Each dot is a discovery patient, and the dark line is the least-squares fit. A small slope triangle sits on the line: a run of plus one IFN gamma unit to the right, matched by a rise of plus 3.63 CD8 points upward. That rise per unit of run is the slope. One patient, P176, is highlighted. Their point on the line, the fitted value, is 15.0 percent, while their observed value, circled above the line, is 31.2 percent. The vertical bar between the two is the residual, observed minus fitted. A note at the top explains that the intercept, minus 12.2, is where the line would cross IFN gamma equal to zero, outside the plot.",
+   "Next comes a table of key terms, each tied to the study. The outcome, also called the response variable and written y, is the number to be predicted: here, CD8 T cells as a percentage of cells. The predictor, also called a feature and written x, is a measurement used to predict the outcome: here, the IFN gamma score, in log 2 expression. The slope, also called the coefficient and written b, is the average change in the outcome per one-unit increase of the predictor: here, plus 3.63 CD8 percentage points per IFN gamma unit.",
+   "The intercept, written a, is the fitted value when every predictor is zero. Here it is minus 12.2, which is an extrapolation, because no patient has an IFN gamma score anywhere near zero. The fitted value, y hat, is the point on the line for a given x. For patient P176, with an IFN gamma of 7.49, it is 15.0 percent. The residual, written e, is observed minus fitted, meaning what the line fails to explain. P176 was observed at 31.2 percent, so the residual is plus 16.23.",
+   "Two more rows complete the table. R squared is the fraction of the variance of y explained by the model. Here it is 0.56, meaning 56 percent of the variation in CD8 percentage is explained by IFN gamma. And the standard error, or SE, is the typical sampling error of an estimated coefficient: how much the estimate would vary if the study were repeated with new patients. Here the slope is 3.63, plus or minus 0.24."
+  ],
+  "why": [
+   "Chapter two: why do we need it? The subtitle sets the frame: what a model for a continuous outcome should provide, and where simpler summaries fall short.",
+   "For a continuous outcome, the page says a useful analysis should do three things. First, quantify the effect in the units of the outcome: for example, CD8 rises by this many percentage points per IFN gamma unit, not merely that an effect exists. Second, adjust for other measurements, so that the effect of one variable is separated from those of others. Third, report uncertainty, both for the effect and for a prediction for a new patient. Two common simpler summaries each fail at least one of these.",
+   "Approach one is to compare two groups, using a median split. The figure plots each patient, with IFN gamma across and CD8 percentage up. A dashed vertical line marks the median IFN gamma. The split puts 90 patients in a high IFN gamma group and 90 in a low IFN gamma group, and draws a flat horizontal bar at each group's mean CD8. You can switch the view to show the regression line instead, or both together. Dark diamonds show the mean CD8 percentage in six equal-sized groups of patients, ordered by IFN gamma. Those diamonds climb along a rising line, with no step at the median. So the data do not jump at the cut-off; the cut-off is imposed by the analysis.",
+   "What does that tell us? The split gives a single number, a difference of 12.2 points between the group means, and it discards information. Patients just either side of the median are assigned to different groups, even though they are almost identical. And within each group, CD8 percentage still rises with IFN gamma, with slopes of 1.62 in the low group and 3.65 in the high group. The regression line, by contrast, uses every patient and reports the effect per unit.",
+   "Approach two, shown as a worked example, is the correlation coefficient. The correlation between IFN gamma and CD8 percentage is r equals 0.75, and r squared equals 0.56, which is exactly the R squared of the line. But the correlation has no units, so it does not say how many CD8 points one unit of IFN gamma is worth. The slope does. The slope b equals r times the standard deviation of y divided by the standard deviation of x. That is 0.75 times 8.77, divided by 1.81, which equals 3.63 points per unit. Correlation also cannot adjust for other variables, or give prediction intervals.",
+   "A table then compares four approaches against four questions: does it give an effect size in outcome units, does it use a continuous predictor without a cut-off, does it adjust for other variables, and does it give uncertainty for a new prediction. First, comparing two groups with a t-test. It gives one difference, in outcome units. It does not use the predictor continuously; it needs a cut-off. It adjusts for other variables only partly, and it gives no uncertainty for a new prediction. Second, the correlation coefficient. It gives no effect size in outcome units, only a unit-free strength. It does use the continuous predictor, but it does not adjust for other variables and gives no uncertainty for a new prediction.",
+   "Third, linear regression, highlighted as the answer. Yes, it gives an effect per unit, with a standard error and a confidence interval. Yes, it uses the continuous predictor without a cut-off. Yes, it adjusts for other variables, through multiple regression. And yes, it gives uncertainty for a new prediction, through confidence and prediction intervals. Fourth, for comparison, a random forest, boosting or a neural network. These do not directly give an effect size in outcome units. They use continuous predictors, and they adjust for other variables, including interactions. But uncertainty for a new prediction needs extra methods."
+  ],
+  "where": [
+   "Chapter three: where is it used? In short: in any setting with a continuous outcome and measured predictors, either for prediction, for an adjusted effect size, or both. The page gives nine examples.",
+   "Clinical biomarkers: how much does a marker move the outcome? For example, CD8 infiltration from an IFN gamma score, as on this page, or blood pressure, tumour size or a lab value from age, dose and genotype. The output is an adjusted effect per unit, with a confidence interval. Differential expression, with limma and voom. limma fits one linear model per gene, with expression modelled by condition plus batch plus other covariates, and it moderates the variances across genes. voom converts counts to log CPM, log counts per million, with precision weights, so the same machinery applies to RNA-seq. The differential expression page covers this in depth.",
+   "Genetics, eQTL: is expression linked to genotype? Tools such as Matrix eQTL and tensorQTL regress each gene's expression on genotype dosage, meaning 0, 1 or 2 copies of an allele, with covariates such as ancestry components. The slope is the per-allele effect on expression. Genetics, GWAS, for quantitative traits. For a continuous trait, such as height or LDL cholesterol, each variant is tested with a linear model, for example with PLINK's glm option or with REGENIE, including ancestry covariates. Polygenic scores are then weighted sums of these per-variant effects.",
+   "Deconvolution: cell fractions from bulk expression. A bulk expression profile is modelled as a signature matrix times unknown cell fractions. Several methods solve this by least squares, often non-negative or weighted, for example MuSiC. CIBERSORT is a variant that uses support-vector regression instead of squared error. Covariate adjustment: removing technical effects. Regressing out library size or the percentage of mitochondrial reads, with regress out in Scanpy, or removing batch, with removeBatchEffect in limma, fits a linear model and keeps the residuals, the part the technical variable does not explain.",
+   "Assay calibration: standard curves. ELISA, qPCR and mass spectrometry assays fit a line of signal against known concentrations, then invert it to read concentrations from unknown samples. Epidemiology: adjusted associations. Cohort studies report the association of an exposure with a continuous outcome after adjusting for age, sex and other confounders, as in step 5 of this page. And inside other models, as a building block. The last layer of a regression network is a linear model on learned features. Ridge and lasso, covered on the regularisation page, are penalised versions of linear regression, and logistic regression is the same weighted sum with a different kind of outcome.",
+   "The chapter closes with when not to use it. When the outcome is yes or no, use logistic regression. When it is a count, use a Poisson or negative binomial model, as in DESeq2 and edgeR. When it is a time to an event, use Cox regression. When observations are not independent, for example repeated measures on the same patient, use a mixed model. When there are more predictors than samples, use penalised regression. And when the relationship is strongly non-linear and cannot be made linear by a transformation, consider splines or tree ensembles."
+  ],
+  "how": [
+   {
+    "say": "Chapter four: how it works. This chapter goes in six steps, from squared errors to a multivariable model checked on an independent cohort. First residuals and squared errors, then the least-squares solution and its uncertainty, then checking assumptions, then several predictors, then confounding, and finally a model builder that tests predictions on Centre C.",
+    "at": ".ch-sub"
+   },
+   {
+    "say": "Step 1: residuals and the sum of squared errors. Any line gives a fitted value for each patient, and the residual is observed minus fitted. Large residuals of either sign are errors, so they are squared before being added up. The total is the sum of squared errors, or SSE. A flat line at the mean CD8 percentage, 9.4, has an SSE of 13772. This is called the total sum of squares, or SST: the variation there is to explain. The least-squares line has an SSE of 6030. R squared equals one minus SSE divided by SST, which here is 0.56. So R squared is the share of the total squared error that the line removes.",
+    "at": "step 1"
+   },
+   {
+    "say": "One detail of how the line is written in this step. It is written as CD8 equals a plus b times IFN gamma minus 6. Subtracting 6 means that a is the fitted CD8 percentage at the typical IFN gamma of 6, rather than at an impossible value of zero. It also means the two parameters, a and b, do not trade off against each other when you adjust them.",
+    "at": "step 1"
+   },
+   {
+    "say": "The figure, choosing a line by hand, has two panels. On the left are the patients and the current line. For 18 of the patients a square is drawn between the dot and the line, with its side equal to the residual, so its area is proportional to the squared error; all residuals are used in the SSE, the squares only illustrate it. On the right is a map of the SSE for every combination of a and b, with a across and b up. Darker means lower SSE, and a cross marks the least-squares minimum. You can drag the sliders, click on the map, start from a flat line at the mean, or snap to least squares. Readouts show the SSE of your line against the least-squares and flat-line values, its R squared, and the typical error.",
+    "at": "step 1"
+   },
+   {
+    "say": "The right panel has one basin and a single lowest point, which is why least squares has a closed-form answer: there is exactly one best line, and it can be calculated directly. Squaring also makes the penalty grow faster than the error. A patient 25.9 points off the line contributes 668 to the SSE, as much as 20 typical patients, where the typical squared residual is 33.9. Least squares is therefore sensitive to outliers: a single extreme patient can pull the line towards itself.",
+    "at": "step 1"
+   },
+   {
+    "say": "Step 2: the least-squares line, its slope, intercept, R squared and uncertainty. Setting the derivatives of the SSE to zero gives the solution directly. The slope equals the sum, over patients, of x minus its mean times y minus its mean, divided by the sum of x minus its mean, squared. In words: how much x and y vary together, divided by how much x varies on its own. The intercept equals the mean of y minus the slope times the mean of x, which forces the line through the point of the two means.",
+    "at": "step 2"
+   },
+   {
+    "say": "A worked example does this by hand. The mean IFN gamma, x bar, is 5.95, and the mean CD8, y bar, is 9.37 percent. The sum of the cross-products of deviations is 2134.4, and the sum of squared deviations of x is 588.4. So the slope b is 2134.4 divided by 588.4, which is 3.63 CD8 points per IFN gamma unit. The intercept a is 9.37 minus 3.63 times 5.95, which is minus 12.20.",
+    "at": "step 2"
+   },
+   {
+    "say": "The worked example continues with the uncertainty. The residual standard deviation, sigma hat, is the square root of the SSE divided by n minus 2, and equals 5.82 points. The standard error of the slope is sigma hat divided by the square root of the sum of squared deviations of x: 5.82 divided by 24.26, which is 0.24. So the 95 percent confidence interval for the slope is 3.63 plus or minus 1.97 times 0.24, which runs from 3.15 to 4.10. Note that the standard error shrinks when x is more spread out, because a wider range of x pins the slope down better.",
+    "at": "step 2"
+   },
+   {
+    "say": "How should these numbers be read? The slope: patients whose IFN gamma differs by one log 2 unit differ by 3.63 CD8 points on average. This describes a difference between patients, not what would happen to one patient if their score were changed. The intercept: minus 12.2 percent at an IFN gamma of zero. It is negative, and it lies far outside the observed range of IFN gamma, which is 2.5 to 9.9, so it has no biological meaning. It serves only to position the line.",
+    "at": "step 2"
+   },
+   {
+    "say": "The next figure shows the fitted line with a confidence band and a prediction band. The narrow orange band is the 95 percent confidence interval for the mean CD8 percentage at each IFN gamma. The wide blue band is the 95 percent prediction interval for a new individual patient. A slider picks an IFN gamma value and reads both intervals at that point. A button draws bootstrap fits: it refits the line to patients resampled with replacement, ten at a time. The spread of these grey lines is the sampling variability that the standard error describes. A dashed line marks CD8 equal to zero percent, below which values are impossible.",
+    "at": "step 2"
+   },
+   {
+    "say": "What the figure shows: the confidence band is narrowest at the mean IFN gamma, 5.95, and widens towards the edges, where fewer patients anchor the line. The prediction band is much wider, because an individual patient also carries their own residual, with sigma hat equal to 5.82. At IFN gamma 3, the lower prediction bound is minus 12.9 percent, a negative percentage. That is a first sign that a constant-spread straight line does not suit these data at the extremes, which step 3 examines. After a few dozen bootstrap fits, the standard deviation of their slopes is shown beside the formula standard error. The two are expected to be close, because the standard error measures exactly this sampling variability.",
+    "at": "step 2"
+   },
+   {
+    "say": "Step 3: checking the assumptions with residual plots. The standard errors and intervals so far rest on four assumptions. One, the relationship is linear. Two, the residuals have constant spread. Three, the residuals are roughly normal. And four, patients are independent. Plotting residuals against fitted values checks the first two, and a normal Q-Q plot, which plots residuals against the quantiles expected under a normal distribution, checks the third. The panels can be redrawn for the outcome on its original scale, or after taking log 2.",
+    "at": "step 3"
+   },
+   {
+    "say": "The residual plots figure has two panels. On the left, each patient's residual is plotted against their fitted value. A line traces the average residual in six groups, and dashed lines mark plus and minus 2 residual standard deviations. A flat line and an even band indicate a suitable model; a curve suggests non-linearity, and a funnel suggests non-constant spread. On the right, standardised residuals are plotted against normal quantiles. Points on the dashed diagonal indicate normal residuals; a tail bending away from it indicates skew. The patient with the largest standardised residual is highlighted, and hovering identifies patients.",
+    "at": "step 3"
+   },
+   {
+    "say": "On the original scale, the residual spread is 3.1 times larger among the highest fitted values than among the lowest, and the residuals are right-skewed, with a skewness of 1.57. The reason is that CD8 percentage behaves multiplicatively: a given relative change is a larger absolute change at higher values. After taking log 2, the skewness is 0.10 and the spread ratio is 0.6. The fan has reversed mildly, with the largest spread at the low end, because the smallest CD8 values are the most variable in relative terms. So the log scale over-corrects slightly, but it is much closer to even.",
+    "at": "step 3"
+   },
+   {
+    "say": "On the log scale, R squared rises from 0.56 to 0.68. The slope now means a fold change: 0.72 log 2 units per IFN gamma unit. That is, CD8 is multiplied by 2 to the power 0.72, which is 1.65, an increase of 65 percent, for each unit of IFN gamma. Steps 4 to 6 use log 2 CD8 as the outcome.",
+    "at": "step 3"
+   },
+   {
+    "say": "Check yourself. The slope on log 2 CD8 is 1.0. What does that mean for CD8 percentage? The answer: each additional unit of the predictor doubles the expected CD8 percentage, since 2 to the power 1 equals 2. A slope of minus 1 would halve it. Slopes on a log scale are multiplicative on the original scale.",
+    "at": "step 3"
+   },
+   {
+    "say": "Step 4: several predictors, and what holding the others fixed means. Multiple regression adds terms: log 2 CD8 equals b zero, plus b one times IFN gamma, plus b two times CAF, and so on. Each coefficient is the average change in the outcome per unit of that predictor, among patients who have the same values of all the other predictors. Because the data are simulated, the table's last column states what was actually built in. The columns are the estimate in log 2 CD8 per unit, its standard error, the 95 percent confidence interval, the p-value, the fold change per one standard deviation of the predictor, and the truth in the simulation.",
+    "at": "step 4"
+   },
+   {
+    "say": "The rows, starting with the IFN gamma score: estimate 0.696, standard error 0.058, confidence interval 0.580 to 0.811, p-value below 0.001, and a fold change of 2.40 per standard deviation. In the simulation it drives CD8, through immune activity. The CAF or TGF beta score: estimate 0.193, standard error 0.054, interval 0.087 to 0.299, p-value below 0.001, fold change 1.20. In the simulation it has no direct effect; it marks excluded tumours. PD-L1 TPS, in percent: estimate 0.007, standard error 0.003, interval 0.000 to 0.013, p-value 0.040, fold change 1.16. No direct effect either; it is a second readout of immune activity.",
+    "at": "step 4"
+   },
+   {
+    "say": "The remaining rows. Proliferation: estimate 0.054, standard error 0.070, interval minus 0.085 to 0.192, p-value 0.445, fold change 1.04, and no effect in the simulation. Age: estimate 0.006, standard error 0.008, interval minus 0.009 to 0.021, p-value 0.446, fold change 1.04, no effect. And Centre B, compared with Centre A: estimate 0.036, standard error 0.135, interval minus 0.230 to 0.301, p-value 0.791, fold change 1.01. No effect is built in; the centres differ only in their mix of tumour phenotypes.",
+    "at": "step 4"
+   },
+   {
+    "say": "The figure, coefficients and the added-variable plot, has two panels. On the left is a coefficient plot: one row per predictor, a dot for its effect per one standard deviation, which makes predictors comparable, and a horizontal bar for its 95 percent interval, around a dashed line at zero. Open diamonds at zero mark the predictors with no direct effect built into the simulation. On the right, for the predictor you select, is the added-variable plot: the part of the outcome not explained by the other five predictors, against the part of the selected predictor not explained by them. The slope of this cloud is exactly the coefficient in the table. Readouts compare the slope alone with the adjusted slope.",
+    "at": "step 4"
+   },
+   {
+    "say": "What this shows. With IFN gamma alone, log 2 CD8 rises by 0.720 per unit. With the five other predictors in the model, it is 0.696. The adjusted effect is the one among patients matched on the others. Proliferation, age and centre have intervals that all include zero, consistent with the absence of a direct effect. The CAF score, with a p-value below 0.001, and PD-L1, with a p-value of 0.040, have no direct effect in the simulation, yet at least one has a coefficient distinguishable from zero.",
+    "at": "step 4"
+   },
+   {
+    "say": "Why? IFN gamma is a noisy measurement of immune activity, and these variables carry additional information about the same underlying state. CAF distinguishes excluded from desert tumours, and PD-L1 is a second readout of activity. So a non-zero coefficient shows association given the other predictors, not a direct effect. Finally, R squared is 0.71, against 0.68 for IFN gamma alone. But R squared never decreases when a predictor is added, so the adjusted R squared, 0.70, applies a penalty for each extra term.",
+    "at": "step 4"
+   },
+   {
+    "say": "Check yourself. Why is the IFN gamma coefficient different in the one-predictor and six-predictor models? Because the coefficient answers a different question. Alone, it compares patients who differ in IFN gamma and in everything correlated with it. With the others included, it compares patients with the same CAF, PD-L1, proliferation, age and centre. The two agree only when the other variables are unrelated to IFN gamma.",
+    "at": "step 4"
+   },
+   {
+    "say": "Step 5: confounding by centre. A confounder is a variable associated with both the predictor and the outcome. Centre B enrolled more inflamed tumours, 57 percent against 30 percent at Centre A, so its patients have higher IFN gamma and also higher CD8. Centre has no direct effect in the simulation, yet a regression on centre alone nevertheless finds one.",
+    "at": "step 5"
+   },
+   {
+    "say": "The figure, centre and IFN gamma, plots each patient as log 2 CD8 against IFN gamma, coloured by centre. You can choose the view: one pooled line through all patients; a separate line per centre; or the two centre means, drawn as large diamonds, which lie on the pooled line. In the separate view the two centre lines almost coincide, and the Centre B cloud simply extends further to the right.",
+    "at": "step 5"
+   },
+   {
+    "say": "The numbers. On centre alone, patients from Centre B have 0.64 more log 2 CD8, with a 95 percent confidence interval of 0.18 to 1.10, which is a 1.56-fold difference. After adjusting for IFN gamma, the difference is 0.01, with an interval from minus 0.26 to 0.29. Both centres follow nearly the same line, with slopes of 0.716 and 0.723; Centre B just sits further along it. Two cautions: adjustment works only for confounders that were measured, and a noisy measurement adjusts imperfectly. This is why, in omics practice, batch and centre are included as covariates in the design matrix.",
+    "at": "step 5"
+   },
+   {
+    "say": "Step 6: the model builder, with predictors, training size and validation. Models are fitted on the discovery patients from Centres A and B and evaluated on the 120 independent patients of Centre C. Predictors are standardised, so each coefficient is the effect of one standard deviation. The validation R squared compares predictions with observations in Centre C. It can be negative, if the model does worse than simply predicting the Centre C mean.",
+    "at": "step 6"
+   },
+   {
+    "say": "In the model builder figure, you pick predictors with check boxes or presets, choose the outcome scale, and set the number of training patients. The left panel shows the coefficients with 95 percent intervals, again with open diamonds for predictors that have no direct effect in the simulation. The right panel plots predicted against observed outcome for every validation patient, coloured by tumour phenotype; points on the diagonal are perfect predictions. Readouts give training and validation R squared, the validation error, and the number of patients per predictor. Reducing the training size shows overfitting.",
+    "at": "step 6"
+   },
+   {
+    "say": "A table suggests comparisons: what to try, what you see, and what it means. First, IFN gamma only, then IFN gamma plus CAF plus PD-L1. The validation R squared goes from 0.70 to 0.72. Predictors that carry additional information improve prediction in a new centre, though the gain here is modest. Second, centre only, then centre plus IFN gamma. The Centre B coefficient goes from 0.64, with a standard error of 0.23, to 0.01, with a standard error of 0.14. That is confounding: the centre effect is explained by the case mix once IFN gamma is in the model.",
+    "at": "step 6"
+   },
+   {
+    "say": "Third, everything, meaning all nine predictors, with the training size reduced from 180 to 20. Training R squared goes from 0.71 up to 0.91, while validation R squared falls from 0.73 to 0.33. That is overfitting: with few patients per predictor, the training R squared overstates performance on new patients. Fourth, the outcome as CD8 percentage, then log 2 CD8, with IFN gamma only. Validation R squared goes from 0.57 to 0.70. These are measured on different scales, so it is not a like-for-like comparison, but the log model also has valid intervals, as step 3 showed.",
+    "at": "step 6"
+   },
+   {
+    "say": "Fifth, add proliferation to IFN gamma. Its coefficient is 0.053 per standard deviation, with a 95 percent interval from minus 0.079 to 0.186. No direct effect is built in, and the interval includes zero. Sixth, add PD-L1 to IFN gamma. The standard error of the IFN gamma coefficient grows from 0.067 to 0.105, because the two predictors correlate with r equal to 0.77. Correlated predictors inflate each other's standard errors, which is called collinearity, even when predictions improve.",
+    "at": "step 6"
+   }
+  ],
+  "pitfalls": [
+   "Chapter five: pitfalls. For each common problem, the page gives the symptom that gives it away, the explanation, and the fix. There are eight.",
+   "One: extrapolation. The symptom is a prediction below zero. The fitted intercept is minus 12.2 percent at an IFN gamma of zero, and the lower prediction bound at IFN gamma 3 is minus 12.9 percent. The line is a local summary of the observed range, 2.5 to 9.9, and says nothing reliable outside it. The fix: predict only within the range of the data, centre the predictors so the intercept is meaningful, and model a positive outcome on the log scale.",
+   "Two: non-constant variance and skew. The symptom is a fan-shaped residual plot. On the original scale the residual spread is 3.1 times larger at high fitted values; after log 2 it is 0.6 times, a mild reversal. Standard errors and intervals assume equal spread, so a fan makes them unreliable. The fix: transform the outcome, using a log for concentrations and fractions, or use weighted least squares, as voom does, or robust standard errors.",
+   "Three: outliers and leverage. The symptom is that one patient moves the line. The most influential patient, P004, with an IFN gamma of 9.91 and CD8 of 40.6 percent, has a residual of 16.9. Dropping this patient changes the slope from 3.63 to 3.51. Leverage, a patient's potential to pull the line, is highest at the edges of the predictor range: the largest here is 0.032, against an average of 0.011. The fix: plot residuals and Cook's distance, check the measurement, report results with and without the patient, and consider robust regression.",
+   "Four: confounding and collinearity. The symptom is a coefficient that depends on the model. A coefficient depends on what else is in the model; in step 5, centre went from 0.64 to 0.01. IFN gamma and PD-L1 correlate at r equal to 0.77, so the variance of each coefficient is inflated by a factor of one divided by one minus r squared, which is 2.50. The fix: decide the covariates from the causal question, include measured confounders, and combine or drop near-duplicate predictors.",
+   "Five: overfitting. The symptom is a high training R squared but a poor R squared on new patients. Nine predictors fitted on only 20 patients, the everything preset at training size 20 in step 6, give a training R squared of 0.91 but an R squared of 0.33 on the validation patients. When the number of predictors approaches the number of patients, least squares fits noise, and with more predictors than patients it cannot be solved uniquely. The fix: keep several observations per predictor, validate on independent data, and use ridge or lasso regularisation.",
+   "Six: misreading R squared. The symptom is the claim that R squared is low, so the effect is not real. R squared depends on the range of the predictor as well as on the slope. Restricted to IFN gamma between 5.5 and 7, which is 26 patients, the slope is 6.26, yet R squared falls from 0.56 to 0.12. A small R squared can accompany a real slope, and a high R squared does not show that the model is correct. The fix: report the slope with its interval, and check the residual plots.",
+   "Seven: many tests. The symptom is many significant predictors. On the page, 1000 columns of pure noise were regressed on log 2 CD8, and 56 of them, 6 percent, had a p-value below 0.05, against 5 percent expected by chance. Fitting 20,000 gene-wise models would give about 1,000 such false positives. The fix: control the false discovery rate, with the Benjamini Hochberg procedure, as limma, DESeq2 and edgeR do.",
+   "And eight: association is not causation. The symptom is a causal claim drawn from a slope. A coefficient describes how outcomes differ between patients. Without randomisation, hidden common causes and measurement error can produce or hide a slope, and the simulation shows how centre produces a spurious one. The fix: state results as associations, adjust for confounders based on a stated causal model, and test causal hypotheses experimentally."
+  ],
+  "recap": [
+   "Chapter six: the recap. Here are the key points of this lesson.",
+   "Linear regression predicts a number as an intercept plus a weighted sum of predictors, and it is fitted by minimising the sum of squared residuals. The slope is the average change in the outcome per unit of the predictor, holding the other predictors fixed. It describes differences between patients, and the intercept is often an extrapolation.",
+   "The least-squares solution is unique and has a closed form. It reports a standard error and confidence interval for each coefficient, and a wider prediction interval for a new individual. R squared is the fraction of the variance explained. It never falls when predictors are added, and it depends on the range of the data.",
+   "Check residual plots: curvature, a fan shape or skew mean the intervals are unreliable. Taking the log of a positive, skewed outcome turns slopes into fold changes, and often fixes both problems. Confounding, here by centre, creates effects that vanish after adjustment. Include measured confounders, and remember that unmeasured ones remain.",
+   "With few observations per predictor, validate on independent patients; with many predictors, regularise. Many tests need false discovery rate control. And the same model underlies limma, eQTL and GWAS tests, covariate regression, and many deconvolution methods.",
+   "Finally, the page shows the model in code, in Python and in R, with one piece of advice: use a statistics package for coefficients, intervals and p-values, which is inference, and a machine learning package for predictions on new patients, with a held-out evaluation. In Python, the code first takes log 2 of CD8 in the training and test sets. It then fits an ordinary least squares model with statsmodels, regressing log 2 CD8 on IFN gamma, CAF, PD-L1, proliferation, age and centre, and prints the summary with coefficients, standard errors, confidence intervals, p-values and R squared. It also gets confidence and prediction intervals for the test patients. Then, for prediction, a scikit-learn pipeline standardises IFN gamma, CAF and PD-L1, fits a linear regression, and prints the validation R squared on the held-out patients.",
+   "The R version fits the same six-predictor model with lm, prints the summary and confidence intervals, draws the residual, Q-Q and leverage plots with plot, and computes prediction intervals for the test patients. It then computes the held-out R squared by hand, as one minus the residual sum of squares over the total sum of squares in the test set. A final commented line shows the differential expression version: limma's lmFit on log CPM with a design of condition plus batch, followed by eBayes.",
+   "That is the end of this lesson. Related pages cover logistic regression, gradient descent, regularisation, train and test splits, and differential expression."
+  ]
+ },
+ "revision": {
+  "what": [
+   "Quick revision: linear regression. It predicts a continuous outcome as an intercept plus a slope times each predictor, choosing the line that minimises the sum of squared errors. In the study, CD8 percentage is approximately minus 12.2 plus 3.63 times IFN gamma, with R squared of 0.56.",
+   "Key terms: the slope is the average change in outcome per unit of predictor; the intercept is the fitted value at zero, here an extrapolation; the residual is observed minus fitted; R squared is the fraction of variance explained; the standard error, here 0.24 for the slope, measures sampling uncertainty."
+  ],
+  "why": [
+   "A median split throws away information and needs a cut-off; a correlation, r of 0.75, has no units. Only regression gives an effect per unit with uncertainty, adjusts for other variables, and gives prediction intervals.",
+   "The slope can be recovered from the correlation: b equals r times the standard deviation of y over the standard deviation of x, so 0.75 times 8.77 over 1.81 gives 3.63 CD8 points per IFN gamma unit."
+  ],
+  "where": [
+   "It underlies limma and voom, eQTL and GWAS tests, deconvolution, regressing out covariates, and assay standard curves. Do not use it for yes or no outcomes, counts, survival times, non-independent observations, or more predictors than samples."
+  ],
+  "how": [
+   {
+    "say": "R squared is one minus SSE over SST: here 6030 against 13772, giving 0.56. Squaring makes least squares sensitive to outliers.",
+    "at": "step 1"
+   },
+   {
+    "say": "The closed-form slope is the sum of cross-products of deviations over the sum of squared deviations of x: 2134.4 over 588.4, or 3.63. Its 95 percent interval is 3.15 to 4.10. The slope describes differences between patients, not a change within one patient. The prediction band for a new patient is much wider than the confidence band for the mean, because each patient carries their own residual.",
+    "at": "step 2"
+   },
+   {
+    "say": "Residual plots showed a fan and right skew; on log 2 CD8 the spread is far more even, R squared rises to 0.68, and the slope becomes a fold change of 1.65 per unit.",
+    "at": "step 3"
+   },
+   {
+    "say": "In multiple regression each coefficient holds the others fixed. CAF and PD-L1 have no direct effect yet show association, because they carry information about the same immune state. R squared never falls when a predictor is added, so report adjusted R squared.",
+    "at": "step 4"
+   },
+   {
+    "say": "Centre B looks 0.64 log 2 units higher on its own, but only 0.01 after adjusting for IFN gamma: confounding by case mix.",
+    "at": "step 5"
+   },
+   {
+    "say": "On Centre C, nine predictors trained on 20 patients reach a training R squared of 0.91 but a validation R squared of only 0.33: overfitting. Correlated predictors inflate standard errors.",
+    "at": "step 6"
+   }
+  ],
+  "pitfalls": [
+   "The eight pitfalls: extrapolation; non-constant variance and skew; outliers and leverage; confounding and collinearity; overfitting; misreading R squared, which depends on the predictor's range; many tests, which need false discovery rate control; and reading association as causation.",
+   "Key numbers to remember: the intercept of minus 12.2 is an extrapolation; dropping one influential patient moves the slope from 3.63 to 3.51; correlated IFN gamma and PD-L1 inflate coefficient variance by 2.50; and 1000 noise columns gave 56 false hits at a p-value below 0.05."
+  ]
+ }
+}

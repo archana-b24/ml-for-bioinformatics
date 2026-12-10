@@ -1,0 +1,207 @@
+{
+ "explain": {
+  "what": [
+   "t-SNE and UMAP. These are two methods that take thousands of measurements per cell and draw each cell as a point on a flat map, so that every cell lies near the cells most similar to it. The page states their strength and their limits right at the start. The maps show well which cells belong together. They do not reliably show how large a group is, how far apart two groups are, or whether a gap between groups is real. Keep those three warnings in mind; the whole lesson builds the evidence for them.",
+   "The running example is the same study used on every page: 180 lung cancer patients treated with an anti PD-1 immunotherapy. Only 63 of the 180, about 35 percent, responded. Each patient has a tumour biopsy, with gene expression, mutations and PD-L1 staining, plus basic clinical data, and a further 120 patients from a third hospital are kept aside for validation. The data are simulated, so the true rule behind response is known. A panel under the study card lets you peek at the first ten patients and what each column means; it is shown on screen.",
+   "The question for this page is different from most, because it moves from patients to cells. The biopsies from this study were profiled cell by cell. Can 600 of those cells, each described by 20 principal components, be drawn in two dimensions so that their cell types become visible? And which features of that picture can be trusted?",
+   "A note under the card describes the data on this page. There are 600 simulated cells from the same tumours, described in 20-dimensional principal-component space, which is the standard input to these methods. They fall into 8 cell types and 2 sequencing batches. The geometry is planted, and therefore known. Tumour cells are widely spread, and Treg cells are tightly packed. Treg cells lie next to CD4 T cells. CD8 T cells form a continuous trajectory rather than a separate cluster. And Endothelial cells are far from everything else. Because these facts are known in advance, every map can be checked against them. The maps were computed with scikit-learn for t-SNE and with umap-learn for UMAP.",
+   "Now, chapter one: what are t-SNE and UMAP? The one-line summary on the page is: keep each cell's nearest neighbours close, and place everything else only approximately.",
+   "t-SNE stands for t-distributed stochastic neighbour embedding, and UMAP for uniform manifold approximation and projection. Both are non-linear dimensionality-reduction methods. Each takes a table with one row per cell and many columns, and gives every cell just two coordinates, chosen so that cells which are neighbours in the original space are also neighbours on the page. The output is called an embedding, or simply a map.",
+   "They answer a narrower question than PCA, principal component analysis, does. PCA keeps the directions of largest variance, so it preserves large distances. t-SNE and UMAP keep local neighbourhoods, and they give up the large-scale geometry to do it. That trade-off is the theme of the lesson.",
+   "The first figure, called the same cells, three ways, shows the same 600 cells in three panels side by side. The first panel is PCA, the first two components. The second is t-SNE at a perplexity of 30. The third is UMAP with n neighbors of 15 and min dist of 0.5. Colour shows cell type. When you hover over a cell, it is marked together with its 15 nearest neighbours, where nearest is measured in the original 20-dimensional data, and they are highlighted in all three panels at once. A method that keeps neighbourhoods keeps the highlighted cells together; a method that does not scatters them. A readout counts how many of the 15 each panel keeps.",
+   "Averaged over all cells, the result is this. In the PCA plane, 34 percent of a cell's 15 nearest neighbours remain among its 15 nearest. For t-SNE the figure is 60 percent, and for UMAP 54 percent. So the neighbourhood methods do clearly better. But notice that even the better maps keep only about 60 percent. Two dimensions simply cannot hold every neighbourhood relation of 20-dimensional data, so some loss is unavoidable.",
+   "Next comes a table of key terms. The embedding, or map, is the pair of two-dimensional coordinates assigned to each cell. Its axes have no units and no meaning. On this page it is 600 cells times 2 coordinates. Nearest neighbours are the k cells closest to a given cell, measured in the original space; here k equals 15, and this is step 1.",
+   "Perplexity is the t-SNE setting for the effective number of neighbours each cell attends to. It is the main t-SNE setting, typically between 5 and 50, and it is covered in step 2. Its UMAP counterpart is n neighbors, the number of neighbours used to build the graph; it plays the role of perplexity. It appears in step 4, and its default is 15 in umap-learn and scanpy, and 30 in Seurat.",
+   "min dist, also a UMAP setting, controls how tightly UMAP is allowed to pack points together in the map. It is also in step 4, and its defaults differ between tools: 0.5 in scanpy, 0.1 in umap-learn, and 0.3 in Seurat. So the same data can look different simply because of the software defaults.",
+   "Early exaggeration, a t-SNE term, is an initial phase in which the attractions are multiplied, so that clusters form before fine adjustment. KL divergence, short for Kullback-Leibler divergence, is the quantity t-SNE minimises: it measures how badly the similarities in the map match the original similarities. Both appear in step 3. Finally, initialisation and seed: the starting layout, which can be random, PCA or spectral, and its random number seed. Because the optimisation is not convex, these change the result. That is step 6."
+  ],
+  "why": [
+   "Chapter two: why do we need them? The short answer is that a table of thousands of columns cannot be inspected directly, and a linear projection often hides the structure.",
+   "Single-cell and other high-dimensional datasets raise the same practical need: to see the data, before and after analysis. The page lists four uses of a map. First, to check that expected groups exist, such as cell types or patient groups, and that unexpected groups do not. Second, to detect technical structure, such as batch, sequencing depth or dying cells, by colouring the map with metadata. Third, to communicate results: marker expression or annotations drawn on a map are the standard figure of a single-cell paper. And fourth, to inspect continuous processes, such as differentiation or T-cell exhaustion, which clustering cannot describe.",
+   "PCA is the first thing to try, and it is kept as the input in every pipeline. But its first two components keep large-scale variance and mix up neighbourhoods. The page measures this with the neighbour-preservation score defined in chapter one.",
+   "The figure is a horizontal bar chart titled: how many of a cell's 15 nearest neighbours survive the projection. For every cell, it takes the share of its 15 nearest neighbours in the 20-dimensional data that are still among its 15 nearest in the two-dimensional map, and averages over the 600 cells. There are three bars: PCA, first two components, at 34 percent; t-SNE at perplexity 30, at 60 percent; and UMAP with n neighbors 15, at 54 percent. A dashed vertical line near zero marks what random placement would give, so all three methods do far better than chance.",
+   "Reading the chart: the neighbourhood methods retain roughly 1.8 times as many neighbours as the PCA plane. Yet PCA separates the cell types by k-means clustering about as well. The adjusted Rand index, a score of agreement between clusters and true labels, is 0.85 on the PCA plane against 0.85 in the full 20-dimensional data. That is because the planted types are far apart in the first two components. The lesson here is that neighbourhood scores and cluster separation measure different things.",
+   "The page then summarises the usual choices in a table of four methods. PCA preserves large variance and global distances, and it is linear. Its strengths: it is fast, deterministic, and its axes have meaning. Its limits: neighbourhoods and curved structure are lost. t-SNE keeps local neighbourhoods and equalises local density. Its strength is sharp, well-separated groups. Its limits: it is slow for large numbers of cells, the sizes of groups and the gaps between them are not interpretable, and it has no mapping for new cells.",
+   "UMAP also keeps local neighbourhoods, through a graph-based optimisation. Its strengths: it is fast, it often gives a smoother layout, and it can map new cells. Its limits: sizes and gaps are equally unreliable, and it is sensitive to its settings. Finally, a heatmap with hierarchical clustering keeps all the features, with no projection at all. Its strength is that it shows the actual values; its limit is that it does not scale to thousands of cells."
+  ],
+  "where": [
+   "Chapter three: where are they used? Wherever many samples have many measurements and a visual overview is needed. The page gives nine settings.",
+   "Single-cell RNA-seq, where the map is the standard cell atlas figure. scanpy, with its umap and tsne tools, and Seurat, with its RunUMAP and RunTSNE functions, draw cell maps from the top principal components, and cluster labels and marker expression are overlaid on them. Cytometry, both flow and mass. viSNE, an early application of t-SNE, reduced panels of 30 to 40 markers to a map of immune populations, and UMAP is now equally common in FlowJo and CyTOF workflows.",
+   "Quality control: batch, depth and doublets. Colouring the map by batch, donor, library size or mitochondrial fraction shows whether technical factors, rather than biology, organise the data. The page calls this the most reliable use of a map. Trajectories: differentiation and exhaustion. Maps of T cells or progenitors show continuous gradients. Trajectory methods, such as PAGA and diffusion pseudotime, are computed on the neighbour graph, and the map is used only to display them.",
+   "Spatial omics: spots and cells in expression space. Visium spots or segmented cells are embedded by their expression and coloured by tissue region, to compare structure in expression space with the physical layout. Foundation models: learned cell embeddings. Embeddings from models such as scGPT or Geneformer are normally inspected with a UMAP, which shows whether the model separates cell types and removes batch.",
+   "Patients and bulk data: cohort overviews. Bulk RNA-seq or methylation profiles of hundreds of patients can be mapped to reveal subtypes, outliers or centre effects, although with few samples PCA is usually clearer. Sequences and structures: embeddings from protein language models, T-cell receptor and antibody repertoires, and metagenomic bins are routinely visualised with UMAP. And image-based screens: in morphological profiling, Cell Painting feature vectors for thousands of compounds are mapped to find treatments that produce similar cell states.",
+   "The chapter ends with when not to use them. Not to measure distances, sizes or proportions; use the original space for that. Not as the input to clustering or to a statistical test; use the principal components or the neighbour graph. Not to define cell types on their own. Not with very few samples, meaning tens of points, where a scatter plot of principal components is simpler and keeps real distances. And not when the reader needs axes that mean something; then use PCA, or plot the features themselves."
+  ],
+  "how": [
+   {
+    "say": "Chapter four: how it works. The page builds the methods up in six steps: neighbours, similarities, placement of points, the UMAP variant, what survives in the map, and finally a lab where you tune a map yourself.",
+    "at": ".ch-sub"
+   },
+   {
+    "say": "Step 1: start from neighbours in the original space. Each cell is a point in 20-dimensional space, and the distance between two cells is the ordinary straight-line, or Euclidean, distance. Both t-SNE and UMAP begin the same way: for each cell, find which cells lie close to it.",
+    "at": "step 1"
+   },
+   {
+    "say": "The figure is a histogram of the distances from one cell to every other cell. You choose a cell type, and the page picks a representative cell of that type, the one closest to its type's centroid. The bars show how many other cells lie at each distance, with cells of the same type in that type's colour and all other types in grey. A dashed vertical line marks the distance to the 15th nearest neighbour. Readouts give the distance to the nearest neighbour, to the 15th, how many of the 15 nearest are of the same type, and the median distance to all cells.",
+    "at": "step 1"
+   },
+   {
+    "say": "What the figure shows: the 15 nearest neighbours of a representative Treg cell lie at a median distance of 4.4, against 8.1 for a Tumour cell, because Tumour cells are spread more widely. Most near neighbours are of the same type, and the distance rises steeply once other types begin. The key point is that nearby cells are informative and far-away cells are not. A large distance mostly reflects which other cell types lie in between, and it depends on how the features were scaled and on the batch. That is why both methods rely only on local distances.",
+    "at": "step 1"
+   },
+   {
+    "say": "A worked example lists the five nearest neighbours of one Treg cell, cell 132. Number one is a Treg at distance 3.1. Number two, a Treg at 3.8. Number three, a Treg at 4.0. Number four, a Treg at 4.2. And number five, a Treg at 4.3. All five are in batch 2, and 5 of the 5 are Treg. The page adds that Treg and CD4 T cells are placed close together in the simulation: their centroids are 4.1 apart, against 46.9 between Tumour and Endothelial. So CD4 T cells would also be acceptable neighbours of a Treg cell.",
+    "at": "step 1"
+   },
+   {
+    "say": "Step 2: turn distances into neighbour weights, using perplexity. t-SNE converts each distance into a similarity. Around each cell it places a Gaussian bell curve, which gives nearby cells a high weight and distant cells a weight close to zero. The width of that bell, called sigma, is chosen separately for every cell, so that the effective number of neighbours equals the perplexity. So a cell in a dense region gets a narrow bell, and a cell in a sparse region gets a wide one.",
+    "at": "step 2"
+   },
+   {
+    "say": "The figure, weight carried by the nearest neighbours of four cells, has two panels and a perplexity slider. Each curve is one representative cell, of the Tumour, CD4 T, Treg and Endothelial types. The curve rises as neighbours are added, showing the cumulative share of that cell's total weight. In the left panel the horizontal axis is neighbour rank, one being the closest; in the right panel it is distance in the original space. A large circle on each curve marks where half of the weight has been reached. Readouts show sigma for each of the four cells.",
+    "at": "step 2"
+   },
+   {
+    "say": "At perplexity 30, sigma is 2.6 for the Tumour cell and 1.9 for the Treg cell, a 1.4-fold difference. Yet both cells attend to a comparable number of neighbours: in the left panel their curves are similar. They differ only in how much distance that covers, in the right panel. In other words, every cell gets the same effective neighbourhood size, whatever the local density. This is the source of the first limitation: in the map, loose groups are not drawn larger than tight ones.",
+    "at": "step 2"
+   },
+   {
+    "say": "Two more details finish this step. The weights are then symmetrised, meaning averaged between cell i and cell j, and they form the target similarity matrix, called P. UMAP's equivalent, fixed by n neighbors, comes in step 4. And the Endothelial cell is the outlier: its sigma is 8.7, because its type contains only 30 cells. Matching a perplexity of 30 forces its bell to reach out into other cell types.",
+    "at": "step 2"
+   },
+   {
+    "say": "Step 3: place the points, by attraction, repulsion and a heavy-tailed kernel. The two-dimensional map starts as a tiny random cloud. Each cell is then moved by forces. Neighbours pull each other together, in proportion to their original similarity, and all pairs push each other apart. In the map, similarity is measured with a Student t kernel, whose long tails let moderately dissimilar cells sit far apart without a strong penalty. That is what separates clusters. The quantity minimised is the KL divergence between the original similarities and the map similarities. And for the first 150 iterations, early exaggeration multiplies the attractions by 12, so that clusters form first.",
+    "at": "step 3"
+   },
+   {
+    "say": "The figure runs exact t-SNE live, iteration by iteration, on the 600 cells, with a perplexity slider and pause and restart buttons. On the left is the map during optimisation: the layout starts as a tiny blob and expands, and the cell types gradually pull apart. On the right is the KL divergence plotted against iteration, with the early exaggeration phase marked at the start. During exaggeration a different objective is being optimised, so the curve is only meaningful afterwards. Readouts show the iteration, the phase, and the current KL divergence. The scikit-learn result at the same perplexity is shown in step 6.",
+    "at": "step 3"
+   },
+   {
+    "say": "Every implementation uses this same optimisation. scikit-learn speeds it up with the Barnes-Hut approximation, and openTSNE and FIt-SNE with an approximation based on the fast Fourier transform, to scale it to large data. Importantly, the problem is not convex. Different starting layouts reach different local minima, so two runs on the same data produce different maps, as step 6 shows, and the position of a cluster on the page is arbitrary.",
+    "at": "step 3"
+   },
+   {
+    "say": "Step 4: UMAP, the same idea with a different graph and objective. UMAP follows the same two stages, with different mathematics. First, it builds a weighted neighbour graph from the n neighbors closest cells of each cell. Each cell's own distance to its nearest neighbour is subtracted, so that every cell is fully connected to at least one neighbour. Second, it lays this graph out in two dimensions by optimising a cross-entropy, which attracts connected cells and repels random pairs. It starts from a spectral layout, based on the graph Laplacian, rather than from random noise.",
+    "at": "step 4"
+   },
+   {
+    "say": "Two settings matter most. n neighbors: small values emphasise very local structure, and large values include more of the global arrangement. And min dist, the minimum spacing between points in the map. A small value gives tight, dense clumps, and a larger one spreads cells out. It changes the appearance, not the neighbour graph.",
+    "at": "step 4"
+   },
+   {
+    "say": "The figure is a grid of eight precomputed UMAP runs of the same cells, made with umap-learn and seed 1. The four columns are n neighbors of 5, 15, 50 and 150, and the two rows are two values of min dist. Each panel's title gives n neighbors, the share of 15 nearest neighbours preserved, and the number of groups that the DBSCAN clustering algorithm finds in the map. For reference, the data contain 8 cell types, one of which, CD8 T, is a continuum. You can colour the grid by cell type, by batch, or by position along the CD8 T-cell trajectory.",
+    "at": "step 4"
+   },
+   {
+    "say": "With n neighbors of 5, DBSCAN finds 13 groups in the map, because small neighbourhoods break even the CD8 trajectory into pieces. With n neighbors of 150, it finds 6. Yet the neighbour-preservation score changes only from 52 percent to 51 percent. So a very different-looking picture can retain about the same local information. Likewise, changing min dist at n neighbors of 15 hardly alters the neighbour score, 54 percent against 54 percent, while the clumps become more diffuse.",
+    "at": "step 4"
+   },
+   {
+    "say": "Step 5: what the map preserves, and what it does not. Because the geometry here is known, a direct check is possible. For every cell type, the page compares its spread, meaning the mean distance of its cells from their centroid, and the distance between every pair of types, in the original data against the same quantities in a map. Values are rescaled to a common unit, the mean spread and the median pair distance, so that a faithful map would lie on the diagonal.",
+    "at": "step 5"
+   },
+   {
+    "say": "The figure has two panels, and you can choose which map to examine: PCA, t-SNE at perplexity 30 or 5, or UMAP with n neighbors 15 or 150. The left panel shows a pair of bars for each cell type: its spread in the original data in grey, and in the map in purple, where 1 is the average spread. The right panel is a scatter plot in which each point is a pair of cell types: the distance between their centroids in the original data on the horizontal axis, against the distance in the map on the vertical axis. A dashed diagonal marks perfect agreement, and the rank correlation of the pair distances is printed on the panel.",
+    "at": "step 5"
+   },
+   {
+    "say": "The results. Tumour cells are 2.2 times as spread out as Treg cells in the original data. In the t-SNE map the ratio is 1.4, in the UMAP map 0.9, and in PCA 2.4. So the difference in size is partly or largely erased, just as step 2 predicted. Between-cluster distances are kept only roughly. Their rank correlation with the true centroid distances is 0.65 for t-SNE, 0.40 for UMAP, and 1.00 for PCA. PCA keeps large distances best, as expected, but only 34 percent of neighbourhoods, as step 1 showed. Whether UMAP or t-SNE keeps the global arrangement better depends on the data and the initialisation. These numbers are what this simulation gave, and a single dataset does not settle the general question.",
+    "at": "step 5"
+   },
+   {
+    "say": "Check yourself. In a map, group A looks twice as wide as group B. Does A contain more variable cells? Not necessarily. Both methods rescale each neighbourhood to a similar effective size, so apparent width mostly reflects the number of cells and the settings, not the spread in the original space. To compare spread, compute it from the principal components instead.",
+    "at": "step 5"
+   },
+   {
+    "say": "Step 6 is a lab: tune a map, and check it against the known answer. Every control changes a precomputed run, scikit-learn for t-SNE and umap-learn for UMAP, either of the 600 cells or of a control dataset of random noise with no structure at all. The checks come from the original space: neighbour preservation; k-means with k equal to 8 compared with the true cell types; and DBSCAN on the map, which counts the groups a reader would be tempted to report.",
+    "at": "step 6"
+   },
+   {
+    "say": "The figure, the map laboratory, shows two maps side by side. On the left is the map you have chosen: data, method, perplexity or n neighbors, min dist for UMAP, seed, and colouring by cell type, batch or CD8 trajectory position. On the right is the same settings with a different seed. For the noise data there is only one run per setting, so the right panel shows PCA of the noise instead. Hovering a cell shows its details. Readouts give neighbours preserved, groups found by DBSCAN against the true number, the k-means agreement on the map and on the 20-dimensional data, and the neighbour agreement between the two seeds.",
+    "at": "step 6"
+   },
+   {
+    "say": "A table suggests what to try, what you will see, and what it means. First: cells, t-SNE, perplexity from 5 to 30. The groups found on the map go from 33 to 8, where the true number is 8, and neighbours preserved go from 53 to 60 percent. Very low perplexity splits real groups into many small islands. Perplexity should be set to a value that returns plausible, stable structure, and several values should be compared. Second: noise, t-SNE, perplexity from 5 to 60. The groups found go from 10 to 4, in data with no groups at all. Structure-free data can produce apparent clusters, especially at low perplexity, so a map alone is not evidence that groups exist.",
+    "at": "step 6"
+   },
+   {
+    "say": "Third: cells, t-SNE at perplexity 30, seed 1 then seed 2. The neighbour agreement between the two maps is 84 percent, and the groups found are 8 and 7. Local neighbourhoods are largely reproducible, but absolute positions, rotations and the arrangement of clusters are not. Fourth: cells, UMAP, min dist from 0.05 to 0.5. Neighbours preserved stay at 54 percent, and the groups found go from 8 to 6. min dist changes how points are packed, not which cells are neighbours, so do not read density from the map.",
+    "at": "step 6"
+   },
+   {
+    "say": "Fifth: cells, UMAP, n neighbors from 5 to 150. The groups found go from 13 to 6, and neighbours preserved from 52 to 51 percent. Small values fragment structure and large values merge it; both are legitimate views of the same data. And sixth: colour by batch. A batch shift is planted, with 296 of the 600 cells in batch 2. In several cell types the two batches occupy different sides of the same group. Colouring by batch is the safest use of the map: it can reveal a technical effect, although it cannot size it.",
+    "at": "step 6"
+   },
+   {
+    "say": "Check yourself. k-means on the map recovers the cell types about as well as k-means on the original data. Does this justify clustering on the map? No. The planted types here are well separated, which is why the original-space score, an adjusted Rand index of 0.85, is already high, and the map scores a similar value. But the map changes how many groups are visible, as the DBSCAN counts showed, and in noise it creates groups where none exist. Cluster on the principal components or on the neighbour graph, and use the map only to display the result.",
+    "at": "step 6"
+   }
+  ],
+  "pitfalls": [
+   "Chapter five: pitfalls. For each common problem, the page gives the symptom that gives it away, why it happens, and how to fix it. There are nine.",
+   "One: cluster size is not interpretable. The symptom: dense groups look large, and loose groups look small. Each neighbourhood is rescaled to a common size. Tumour cells are 2.2 times as spread out as Treg cells in the data, but only 1.4 times in the t-SNE map. The fix: compute spread or density in the principal-component space.",
+   "Two: distances between clusters are unreliable. The symptom: groups placed far apart, or close together. The rank correlation between true and mapped centroid distances is 0.65 for t-SNE and 0.40 for UMAP, and it changes with initialisation and settings; t-SNE with PCA initialisation gives 0.52. PCA itself gives 1.00. So the width of gaps and the order of clusters should not be interpreted. The fix: compare cluster centroids or marker genes in the original space.",
+   "Three: structure appears in noise. The symptom: clusters in data that has none. The noise control has no groups, yet DBSCAN finds 10 at perplexity 5 and 4 at perplexity 60. The fix: test the groups in the original space, using marker genes, silhouette scores, and stability under resampling, before reporting them.",
+   "Four: fragmentation of continuous data. The symptom: one population splits into islands. The CD8 T cells form a continuum, but small neighbourhoods tear it apart: UMAP with n neighbors of 5 gives 13 groups, and with 150 gives 6. Gaps in a map do not prove gaps in the data. The fix: use a larger perplexity or n neighbors, colour by a trajectory score, and use methods built for continua, such as diffusion pseudotime and PAGA.",
+   "Five: seed and initialisation. The symptom: the figure changes when the analysis is re-run. Two t-SNE runs that differ only by seed share 84 percent of cell neighbourhoods, and the layout differs. The fix: fix and report the seed, prefer PCA or spectral initialisation, and compare two or three seeds before describing the arrangement.",
+   "Six: clustering and statistics on a map. The symptom: clustering done on the map coordinates. The map is a picture, not a measurement. Its coordinates are not independent features, its distances are distorted, and its neighbourhood size is set by perplexity. The fix: cluster on the principal components or the neighbour graph, with Leiden or Louvain, and then colour the map by cluster.",
+   "Seven: technical effects that look like biology. The symptom: batches form separate islands. A batch effect appears as a split inside a cell type, or as batch-specific groups. The fix: colour by batch and donor before interpreting anything; integrate, for example with Harmony or scVI, or correct, then recompute the map and check it again.",
+   "Eight: overstated claims about the method. The symptom is the familiar statement that UMAP preserves global structure. The claim holds only partly, and it depends on the initialisation and the data. In this simulation the rank correlation is 0.40 for UMAP and 0.65 for t-SNE, and with PCA initialisation t-SNE gives 0.52. The fix: do not choose a method on the basis of general claims; check that the structure of interest survives several settings.",
+   "And nine: mapping new data. The symptom: new samples do not fit. Standard t-SNE has no function that maps a new cell. UMAP can transform new points approximately, but not exactly, and without correcting for batch. The fix: embed all the data together, or project new cells with a reference-mapping tool, such as scArches, Symphony, or Seurat anchors."
+  ],
+  "recap": [
+   "Chapter six: the recap. Here are the key points of this lesson.",
+   "t-SNE and UMAP place each cell near its nearest neighbours and ignore most other relationships. They are tools for looking at data, not for measuring it. Both start from distances in the original, principal-component space, convert them into neighbour weights, and optimise a two-dimensional layout to match those weights.",
+   "Perplexity, for t-SNE, and n neighbors, for UMAP, set how many neighbours count. Small values fragment structure and large values merge it, so try several.",
+   "What is not preserved: cluster sizes, where a 2.2-fold difference in spread shrinks to 1.4-fold; distances between clusters; density; and the axes. What is preserved, approximately: local neighbourhoods, with 60 percent of neighbours kept, against 34 percent in PCA.",
+   "The result depends on the seed, the initialisation and the settings. Fix and report them, and check that conclusions hold across several runs. Random data can show clusters, so confirm any group in the original space before reporting it.",
+   "Never cluster, compute distances, or run tests on the two-dimensional coordinates. Use the principal components or the neighbour graph, and then display the result on the map. The most dependable uses of a map are checking batch and quality, displaying annotations and marker expression, and communicating results.",
+   "Finally, the page shows the workflow in code, in Python and in R. The principle is that the embedding is computed from the principal components and the neighbour graph, and clustering uses that same graph, not the map. In Python, with scanpy, on data that are already normalised, log-transformed and restricted to highly variable genes: compute 30 principal components; build the neighbour graph with 15 neighbours; cluster on that graph with Leiden; run UMAP with min dist 0.5, initialised spectrally from the graph; and run t-SNE with perplexity 30, fixing the random state each time. The first plot colours the UMAP by cluster, batch and total counts, so that batch and depth are checked first. For any numeric matrix of cells by principal components, scikit-learn's TSNE with PCA initialisation and the umap package do the same.",
+   "The R version uses Seurat: RunPCA with 30 components, FindNeighbors and FindClusters to cluster on the graph, RunUMAP with 30 neighbours and min dist 0.3, and RunTSNE with perplexity 30, both with a fixed seed of 42. DimPlot then draws the UMAP coloured by cluster and by batch. For any matrix, the Rtsne and uwot packages provide the same two methods.",
+   "That is the end of this lesson. Related pages cover principal component analysis, clustering, single-cell clustering and cell-type annotation, QC and batch effects, and embeddings in transformers."
+  ]
+ },
+ "revision": {
+  "what": [
+   "Quick revision: t-SNE and UMAP. Both are non-linear methods that give each cell two coordinates so that neighbours in the original space stay neighbours on the map. They keep local neighbourhoods and give up large-scale geometry; PCA does the reverse. The map shows which cells belong together, not group sizes, distances between groups, or whether gaps are real.",
+   "On the 600 simulated cells, 15-nearest-neighbour preservation is 34 percent for PCA, 60 percent for t-SNE and 54 percent for UMAP. Key settings: perplexity for t-SNE, typically 5 to 50; n neighbors and min dist for UMAP, whose defaults differ between tools."
+  ],
+  "why": [
+   "Use maps to check expected and unexpected groups, detect batch and other technical structure, communicate results, and view continuous processes. PCA stays the input to every pipeline. Neighbour scores and cluster separation measure different things.",
+   "PCA keeps global distances, with a rank correlation of 1.00, but only 34 percent of neighbourhoods; t-SNE and UMAP keep about 1.8 times as many neighbours but distort sizes and gaps."
+  ],
+  "where": [
+   "Single-cell atlases, cytometry, quality control, trajectories, spatial omics, foundation-model embeddings, bulk cohorts, sequence embeddings and image screens. Do not use them to measure distances or sizes, as input to clustering or tests, to define cell types alone, with tens of samples, or when the axes must mean something."
+  ],
+  "how": [
+   {
+    "say": "Both methods start from local Euclidean distances in principal-component space; far distances are uninformative. A Treg cell's 15 nearest neighbours lie at a median distance of 4.4, against 8.1 for a Tumour cell.",
+    "at": "step 1"
+   },
+   {
+    "say": "t-SNE sets each cell's bell width, sigma, so that the effective number of neighbours equals the perplexity. Every cell gets the same neighbourhood size, so loose groups are not drawn larger.",
+    "at": "step 2"
+   },
+   {
+    "say": "Points are placed by attraction and repulsion with a heavy-tailed Student t kernel, minimising KL divergence, with early exaggeration first. The problem is not convex, so runs differ.",
+    "at": "step 3"
+   },
+   {
+    "say": "UMAP builds a weighted neighbour graph from n neighbors, starts from a spectral layout, and optimises a cross-entropy. min dist changes packing, not neighbours.",
+    "at": "step 4"
+   },
+   {
+    "say": "A 2.2-fold spread difference becomes 1.4-fold in t-SNE. Between-cluster distance rank correlation is 0.65 for t-SNE, 0.40 for UMAP and 1.00 for PCA.",
+    "at": "step 5"
+   },
+   {
+    "say": "In the lab, t-SNE at perplexity 5 finds 33 groups instead of 8; random noise shows 10 apparent groups at perplexity 5; two seeds agree on 84 percent of neighbourhoods; UMAP n neighbors 5 gives 13 groups and 150 gives 6, with almost the same neighbour score. Colouring by batch is the safest use. k-means on the map scoring like the original data does not justify clustering on the map.",
+    "at": "step 6"
+   }
+  ],
+  "pitfalls": [
+   "The nine pitfalls: reading cluster size; reading distances between clusters; clusters in noise; fragmented continua; seed and initialisation; clustering or testing on the map; batch effects that look like biology; overstated claims about global structure; and mapping new data. The core rule: cluster and test on principal components or the neighbour graph, and use the map only to display."
+  ]
+ }
+}

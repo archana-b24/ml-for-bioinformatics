@@ -1,6 +1,7 @@
 // Hash router: #/<tab>/<topic>. Topic modules are lazy-imported so the first load stays small.
 import { TABS, ARCHIVE, allItems } from './registry.js';
 import { el, stopAll } from './lib/ui.js';
+import { mountListen, unmountListen } from './listen/player.js';
 
 const $ = (s) => document.querySelector(s);
 const tabsEl = $('#tabs'), navEl = $('#nav'), main = $('#main'), search = $('#search');
@@ -69,6 +70,7 @@ function home(tab) {
 let token = 0;
 async function route() {
   stopAll(); // cancel animations from the previous page
+  unmountListen(); // stop narration and remove the player
   if (location.hash.startsWith('#/archive')) return routeArchive();
   const { tab, topicId } = parse();
   drawTabs(tab);
@@ -100,6 +102,7 @@ async function route() {
   main.append(el('nav', { class: 'pager' },
     prev ? el('a', { href: `#/${tab.id}/${prev.id}` }, '← ' + prev.title) : el('span'),
     next ? el('a', { href: `#/${tab.id}/${next.id}` }, next.title + ' →') : el('span')));
+  if (mod) mountListen(main, { dir: tab.dir, id: topicId, title: item ? item.title : topicId, next: next ? `#/${tab.id}/${next.id}` : null });
   main.focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }

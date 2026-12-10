@@ -24,6 +24,10 @@ Each topic walks through what the method does, why it's useful, how it works, wh
 
 All the datasets are synthetic, so the examples are meant for learning rather than drawing any real biological conclusions.
 
+## Listen & Learn
+
+Every lesson can also be studied with headphones. Press **Listen** in a lesson's chapter strip to have the page read aloud by your browser's built-in voices, with play and pause, chapter skipping, voice and speed settings, and highlighting of the part being read. *What is machine learning?* also has two narrated scripts: **Explain**, a conversational walk-through, and **Quick revision**, a short summary. Nothing is sent to a server. See `docs/LISTEN.md`.
+
 ## Want to run it locally?
 
 It's built with plain HTML and JavaScript, so there's no complicated setup.
